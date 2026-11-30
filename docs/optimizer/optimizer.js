@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const STORAGE_KEY = 'prompt-field.deepseek.v1';
+  const HISTORY_PREFIX = 'prompt-field.optimizer.history.v1:';
   const DEFAULT_MODEL = 'deepseek-flash';
   const ENDPOINT = 'https://api.deepseek.com/chat/completions';
   const JSON_SLOT = '{{#helpers.toJson}}{{{originalPrompt}}}{{/helpers.toJson}}';
@@ -73,6 +74,12 @@
 
   const settingsToggle = $('settings-toggle');
   const settingsPanel = $('settings-panel');
+  const historyDialog = $('history');
+  const historyToggle = $('history-toggle');
+  const historyOrder = $('history-order');
+  const historyList = $('history-list');
+  const historyStatus = $('history-status');
+  const historyTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium', hour12: false });
   const modeGroup = $('mode');
   const modeButtons = Array.from(modeGroup.querySelectorAll('[role="radio"]'));
   const templateRoot = $('template');
@@ -289,6 +296,103 @@
     status($('config-status'), '无法读取已保存配置，请重新输入；本次可继续使用。');
   }
 
+  function createHistoryRow(key, { originalPrompt, optimizedPrompt, createdAt }) {
+    const row = $('history-item').content.firstElementChild.cloneNode(true);
+    row.dataset.historyKey = key;
+    row.dataset.createdAt = createdAt;
+    const time = row.querySelector('time');
+    time.dateTime = new Date(createdAt).toISOString();
+    time.textContent = historyTime.format(createdAt);
+    const preview = originalPrompt.trim().replace(/\s+/g, ' ');
+    row.querySelector('.optimizer-history-preview').textContent = preview.length > 96 ? preview.slice(0, 96) + '…' : preview;
+    row.querySelector('.optimizer-history-original').textContent = originalPrompt;
+    row.querySelector('.optimizer-history-result').textContent = optimizedPrompt;
+    row.querySelector('button').setAttribute('aria-label', `删除记录：${time.textContent}`);
+    return row;
+  }
+
+  function compareHistoryRows(a, b) {
+    const byTime = Number(a.dataset.createdAt) - Number(b.dataset.createdAt);
+    return (historyOrder.value === 'oldest' ? byTime : -byTime) || a.dataset.historyKey.localeCompare(b.dataset.historyKey);
+  }
+
+  function refreshHistory() {
+    const rows = [];
+    let skipped = false;
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (!key?.startsWith(HISTORY_PREFIX)) continue;
+        const saved = localStorage.getItem(key);
+        if (saved === null) continue;
+        let record;
+        try { record = JSON.parse(saved); } catch { skipped = true; continue; }
+        if (typeof record?.originalPrompt !== 'string' || typeof record.optimizedPrompt !== 'string' ||
+            !Number.isInteger(record.createdAt) || !Number.isFinite(new Date(record.createdAt).getTime())) {
+          skipped = true;
+          continue;
+        }
+        rows.push(createHistoryRow(key, record));
+      }
+    } catch {
+      historyList.replaceChildren();
+      $('history-empty').hidden = true;
+      status(historyStatus, '浏览器阻止读取历史记录。', true);
+      return;
+    }
+    historyList.replaceChildren(...rows.sort(compareHistoryRows));
+    $('history-empty').hidden = rows.length > 0;
+    status(historyStatus, skipped ? '部分历史记录无法读取，已跳过。' : '', skipped);
+  }
+
+  function saveHistory(originalPrompt, optimizedPrompt) {
+    const record = { originalPrompt, optimizedPrompt, createdAt: Date.now() };
+    let key;
+    try {
+      const id = crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-');
+      key = HISTORY_PREFIX + id;
+      localStorage.setItem(key, JSON.stringify(record));
+    } catch {
+      if (historyDialog.open) status(historyStatus, '未能保存本次历史记录，请检查浏览器存储权限或空间。', true);
+      return false;
+    }
+    if (historyDialog.open) {
+      const row = createHistoryRow(key, record);
+      const next = Array.from(historyList.children).find(item => compareHistoryRows(row, item) < 0);
+      historyList.insertBefore(row, next ?? null);
+      $('history-empty').hidden = true;
+    }
+    return true;
+  }
+
+  historyToggle.addEventListener('click', () => {
+    historyDialog.showModal();
+    historyDialog.scrollTop = 0;
+    refreshHistory();
+  });
+  $('history-close').addEventListener('click', () => historyDialog.close());
+  historyDialog.addEventListener('click', event => { if (event.target === historyDialog) historyDialog.close(); });
+  historyDialog.addEventListener('close', () => { if (!historyDialog.open) historyToggle.focus(); });
+  historyOrder.addEventListener('change', () => {
+    historyList.append(...Array.from(historyList.children).sort(compareHistoryRows));
+  });
+  historyList.addEventListener('click', event => {
+    const button = event.target.closest('.optimizer-history-delete');
+    if (!button) return;
+    const row = button.closest('li');
+    try {
+      localStorage.removeItem(row.dataset.historyKey);
+    } catch {
+      status(historyStatus, '浏览器阻止删除历史记录，请检查存储权限。', true);
+      return;
+    }
+    const adjacent = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    $('history-empty').hidden = historyList.children.length > 0;
+    status(historyStatus, '已删除该条记录。');
+    (adjacent?.querySelector('button') ?? historyOrder).focus();
+  });
+
   settingsToggle.addEventListener('click', () => {
     setSettingsOpen(settingsPanel.hidden);
   });
@@ -473,7 +577,8 @@
         messages: buildMessages(template, originalPrompt), signal: request.controller.signal });
       if (request.controller.signal.aborted) throw new Error();
       setResult(result);
-      status($('status'), '优化完成。');
+      const saved = saveHistory(originalPrompt, result);
+      status($('status'), saved ? '优化完成。' : '优化完成，但未能保存历史记录。', !saved);
     } catch (error) {
       const message = request.reason === 'cancel' ? '请求已取消。' : request.reason === 'timeout' ? '请求超过 120 秒，请稍后重试或缩短提示词。' : error.message || '优化失败，请重试。';
       // Never repeat the submitted key in a status message.

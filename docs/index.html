@@ -31,13 +31,19 @@
     <section class="optimizer workspace" id="optimizer" aria-labelledby="optimizer-title" tabindex="-1">
       <div class="optimizer-header">
         <h1 id="optimizer-title">Prompt 优化器</h1>
-        <button type="button" class="optimizer-settings-trigger" id="optimizer-settings-toggle" aria-expanded="false" aria-controls="optimizer-settings-panel">
-          <span class="optimizer-settings-title">
-            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-            <span>DeepSeek 配置</span>
-          </span>
-          <svg class="optimizer-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
+        <div class="optimizer-header-actions">
+          <button type="button" class="optimizer-settings-trigger" id="optimizer-history-toggle" aria-haspopup="dialog" aria-controls="optimizer-history">
+            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span>历史记录</span>
+          </button>
+          <button type="button" class="optimizer-settings-trigger" id="optimizer-settings-toggle" aria-expanded="false" aria-controls="optimizer-settings-panel">
+            <span class="optimizer-settings-title">
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+              <span>DeepSeek 配置</span>
+            </span>
+            <svg class="optimizer-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
         <div class="optimizer-settings-panel" id="optimizer-settings-panel" hidden>
           <form id="optimizer-config" class="optimizer-config" novalidate>
             <div>
@@ -97,7 +103,7 @@
                 <button class="button button-secondary" id="optimizer-cancel" type="button" hidden>取消请求</button>
                 <button class="button button-secondary" id="optimizer-clear" type="button" disabled>清空内容</button>
               </div>
-              <p class="optimizer-storage-note" id="optimizer-request-note">提示词将发送至 DeepSeek，本站不保存提示词或结果。</p>
+              <p class="optimizer-storage-note" id="optimizer-request-note">提示词将发送至 DeepSeek。优化成功后，原文和结果会以明文保存在此浏览器，可在「历史记录」中删除。</p>
               <p id="optimizer-status" class="optimizer-status" role="status" aria-atomic="true"></p>
             </div>
           </div>
@@ -117,6 +123,39 @@
           </div>
         </div>
       </form>
+      <dialog class="detail-dialog optimizer-history" id="optimizer-history" aria-labelledby="optimizer-history-title">
+        <div class="dialog-content">
+          <button class="icon-button dialog-close" type="button" id="optimizer-history-close" aria-label="关闭历史记录" autofocus>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+          <h2 id="optimizer-history-title">历史记录</h2>
+          <p class="dialog-description">仅保存在当前浏览器。展开记录可查看原始提示词和优化结果。</p>
+          <div class="optimizer-history-sort">
+            <label for="optimizer-history-order">按时间排序</label>
+            <select class="ds-input" id="optimizer-history-order">
+              <option value="newest">最新优先</option>
+              <option value="oldest">最早优先</option>
+            </select>
+          </div>
+          <p class="optimizer-status" id="optimizer-history-status" role="status" aria-atomic="true"></p>
+          <p class="dialog-description" id="optimizer-history-empty">暂无优化历史。</p>
+          <ul class="optimizer-history-list" id="optimizer-history-list" role="list"></ul>
+          <template id="optimizer-history-item">
+            <li class="optimizer-history-item">
+              <details>
+                <summary><time></time><span class="optimizer-history-preview"></span></summary>
+                <dl>
+                  <dt>原始提示词</dt>
+                  <dd><pre class="optimizer-history-original"></pre></dd>
+                  <dt>优化结果</dt>
+                  <dd><pre class="optimizer-history-result"></pre></dd>
+                </dl>
+              </details>
+              <button class="button button-secondary optimizer-history-delete" type="button">删除</button>
+            </li>
+          </template>
+        </div>
+      </dialog>
       <p class="optimizer-attribution">模板 © 2025 <a href="https://github.com/linshenkx/prompt-optimizer" target="_blank" rel="noopener noreferrer">linshenkx</a> · <a href="./optimizer/LICENSE">AGPL-3.0-only</a> · <a href="./optimizer/README.md">模板版本</a> · <a href="https://github.com/st2eam/prompts/tree/main/docs/optimizer" target="_blank" rel="noopener noreferrer">优化器源码</a></p>
       <noscript><p>请启用 JavaScript，以使用 Prompt 优化器。</p></noscript>
     </section>
