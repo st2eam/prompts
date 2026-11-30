@@ -32,7 +32,7 @@
       <div class="optimizer-header">
         <h1 id="optimizer-title">Prompt 优化器</h1>
         <div class="optimizer-header-actions">
-          <button type="button" class="optimizer-settings-trigger" id="optimizer-history-toggle" aria-haspopup="dialog" aria-controls="optimizer-history">
+          <button type="button" class="optimizer-settings-trigger" id="optimizer-history-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="optimizer-history">
             <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             <span>历史记录</span>
           </button>
@@ -70,92 +70,97 @@
           </form>
         </div>
       </div>
-      <form id="optimizer-form" novalidate>
-        <div class="optimizer-controls">
-          <div class="optimizer-control-group">
-            <span class="optimizer-field-label" id="optimizer-mode-label">提示词类型</span>
-            <div class="ds-segmented" id="optimizer-mode" role="radiogroup" aria-labelledby="optimizer-mode-label">
-              <button type="button" class="ds-segmented-option" role="radio" aria-checked="true" data-value="user" tabindex="0">用户提示词</button>
-              <button type="button" class="ds-segmented-option" role="radio" aria-checked="false" data-value="system" tabindex="-1">系统提示词</button>
-            </div>
-          </div>
-          <div class="optimizer-control-group optimizer-template-group">
-            <span class="optimizer-field-label" id="optimizer-template-label">优化模板</span>
-            <div class="ds-select" id="optimizer-template">
-              <button type="button" class="ds-select-trigger" id="optimizer-template-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="optimizer-template-listbox" aria-labelledby="optimizer-template-label optimizer-template-value">
-                <span class="ds-select-value" id="optimizer-template-value">基础优化</span>
-                <svg class="ds-select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-              </button>
-              <ul class="ds-select-menu" id="optimizer-template-listbox" role="listbox" aria-labelledby="optimizer-template-label" tabindex="-1" hidden></ul>
-            </div>
-          </div>
-        </div>
-        <div class="optimizer-editors">
-          <div class="optimizer-editor" id="optimizer-input-card">
-            <div class="optimizer-editor-head">
-              <label for="optimizer-input">原始提示词</label>
-              <span class="optimizer-char-count" id="optimizer-input-count" hidden></span>
-            </div>
-            <textarea id="optimizer-input" spellcheck="false"></textarea>
-            <div class="optimizer-editor-footer">
-              <div class="optimizer-actions">
-                <button class="button button-primary" id="optimizer-submit" type="submit" aria-describedby="optimizer-request-note">开始优化</button>
-                <button class="button button-secondary" id="optimizer-cancel" type="button" hidden>取消请求</button>
-                <button class="button button-secondary" id="optimizer-clear" type="button" disabled>清空内容</button>
+      <div class="optimizer-workbench">
+        <form id="optimizer-form" novalidate>
+          <div class="optimizer-controls">
+            <div class="optimizer-control-group">
+              <span class="optimizer-field-label" id="optimizer-mode-label">提示词类型</span>
+              <div class="ds-segmented" id="optimizer-mode" role="radiogroup" aria-labelledby="optimizer-mode-label">
+                <button type="button" class="ds-segmented-option" role="radio" aria-checked="true" data-value="user" tabindex="0">用户提示词</button>
+                <button type="button" class="ds-segmented-option" role="radio" aria-checked="false" data-value="system" tabindex="-1">系统提示词</button>
               </div>
-              <p class="optimizer-storage-note" id="optimizer-request-note">提示词将发送至 DeepSeek。优化成功后，原文和结果会以明文保存在此浏览器，可在「历史记录」中删除。</p>
-              <p id="optimizer-status" class="optimizer-status" role="status" aria-atomic="true"></p>
+            </div>
+            <div class="optimizer-control-group optimizer-template-group">
+              <span class="optimizer-field-label" id="optimizer-template-label">优化模板</span>
+              <div class="ds-select" id="optimizer-template">
+                <button type="button" class="ds-select-trigger" id="optimizer-template-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="optimizer-template-listbox" aria-labelledby="optimizer-template-label optimizer-template-value">
+                  <span class="ds-select-value" id="optimizer-template-value">基础优化</span>
+                  <svg class="ds-select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <ul class="ds-select-menu" id="optimizer-template-listbox" role="listbox" aria-labelledby="optimizer-template-label" tabindex="-1" hidden></ul>
+              </div>
             </div>
           </div>
-          <div class="optimizer-editor optimizer-result" id="optimizer-result-card">
-            <div class="optimizer-editor-head">
-              <label for="optimizer-output">优化结果</label>
+          <div class="optimizer-editors">
+            <div class="optimizer-editor" id="optimizer-input-card">
+              <div class="optimizer-editor-head">
+                <label for="optimizer-input">原始提示词</label>
+                <span class="optimizer-char-count" id="optimizer-input-count" hidden></span>
+              </div>
+              <textarea id="optimizer-input" spellcheck="false"></textarea>
+              <div class="optimizer-editor-footer">
+                <div class="optimizer-actions">
+                  <button class="button button-primary" id="optimizer-submit" type="submit" aria-describedby="optimizer-request-note">开始优化</button>
+                  <button class="button button-secondary" id="optimizer-cancel" type="button" hidden>取消请求</button>
+                  <button class="button button-secondary" id="optimizer-clear" type="button" disabled>清空内容</button>
+                </div>
+                <p class="optimizer-storage-note" id="optimizer-request-note">提示词将发送至 DeepSeek；成功后，原文和结果以明文保存在此浏览器。</p>
+                <p id="optimizer-status" class="optimizer-status" role="status" aria-atomic="true"></p>
+              </div>
             </div>
-            <textarea id="optimizer-output" readonly spellcheck="false"></textarea>
-            <div class="optimizer-editor-footer">
-              <button class="button button-secondary" id="optimizer-copy" type="button" aria-label="复制结果" disabled>
-                <svg class="ui-icon ds-copy-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                <svg class="ui-icon ds-check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg>
-                <span id="optimizer-copy-label">复制结果</span>
-              </button>
-              <p id="optimizer-copy-status" class="optimizer-status" role="status" aria-atomic="true"></p>
+            <div class="optimizer-editor optimizer-result" id="optimizer-result-card">
+              <div class="optimizer-editor-head">
+                <label for="optimizer-output">优化结果</label>
+              </div>
+              <textarea id="optimizer-output" readonly spellcheck="false"></textarea>
+              <div class="optimizer-editor-footer">
+                <button class="button button-secondary" id="optimizer-copy" type="button" aria-label="复制结果" disabled>
+                  <svg class="ui-icon ds-copy-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <svg class="ui-icon ds-check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg>
+                  <span id="optimizer-copy-label">复制结果</span>
+                </button>
+                <p id="optimizer-copy-status" class="optimizer-status" role="status" aria-atomic="true"></p>
+              </div>
             </div>
           </div>
-        </div>
-      </form>
-      <dialog class="detail-dialog optimizer-history" id="optimizer-history" aria-labelledby="optimizer-history-title">
-        <div class="dialog-content">
-          <button class="icon-button dialog-close" type="button" id="optimizer-history-close" aria-label="关闭历史记录" autofocus>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-          </button>
-          <h2 id="optimizer-history-title">历史记录</h2>
-          <p class="dialog-description">仅保存在当前浏览器。展开记录可查看原始提示词和优化结果。</p>
-          <div class="optimizer-history-sort">
-            <label for="optimizer-history-order">按时间排序</label>
-            <select class="ds-input" id="optimizer-history-order">
+        </form>
+        <dialog class="optimizer-history" id="optimizer-history" aria-labelledby="optimizer-history-title">
+          <div class="optimizer-history-header">
+            <h2 id="optimizer-history-title">历史记录</h2>
+            <select class="ds-input" id="optimizer-history-order" aria-label="按时间排序">
               <option value="newest">最新优先</option>
               <option value="oldest">最早优先</option>
             </select>
+            <button class="icon-button" type="button" id="optimizer-history-close" aria-label="关闭历史记录" autofocus>
+              <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
           </div>
-          <p class="optimizer-status" id="optimizer-history-status" role="status" aria-atomic="true"></p>
-          <p class="dialog-description" id="optimizer-history-empty">暂无优化历史。</p>
-          <ul class="optimizer-history-list" id="optimizer-history-list" role="list"></ul>
-          <template id="optimizer-history-item">
-            <li class="optimizer-history-item">
-              <details>
-                <summary><time></time><span class="optimizer-history-preview"></span></summary>
-                <dl>
-                  <dt>原始提示词</dt>
-                  <dd><pre class="optimizer-history-original"></pre></dd>
-                  <dt>优化结果</dt>
-                  <dd><pre class="optimizer-history-result"></pre></dd>
-                </dl>
-              </details>
-              <button class="button button-secondary optimizer-history-delete" type="button">删除</button>
-            </li>
-          </template>
-        </div>
-      </dialog>
+          <div class="optimizer-history-body" id="optimizer-history-body">
+            <p class="optimizer-status" id="optimizer-history-status" role="status" aria-atomic="true"></p>
+            <p class="optimizer-history-empty" id="optimizer-history-empty">暂无记录</p>
+            <ul class="optimizer-history-list" id="optimizer-history-list" role="list"></ul>
+            <template id="optimizer-history-item">
+              <li class="optimizer-history-item">
+                <details>
+                  <summary>
+                    <svg class="optimizer-chevron ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                    <span><span class="optimizer-history-preview"></span><time></time></span>
+                  </summary>
+                  <dl>
+                    <dt>原始提示词</dt>
+                    <dd><pre class="optimizer-history-original"></pre></dd>
+                    <dt>优化结果</dt>
+                    <dd><pre class="optimizer-history-result"></pre></dd>
+                  </dl>
+                </details>
+                <button class="icon-button optimizer-history-delete" type="button" aria-label="删除记录" title="删除记录">
+                  <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+                </button>
+              </li>
+            </template>
+          </div>
+        </dialog>
+      </div>
       <p class="optimizer-attribution">模板 © 2025 <a href="https://github.com/linshenkx/prompt-optimizer" target="_blank" rel="noopener noreferrer">linshenkx</a> · <a href="./optimizer/LICENSE">AGPL-3.0-only</a> · <a href="./optimizer/README.md">模板版本</a> · <a href="https://github.com/st2eam/prompts/tree/main/docs/optimizer" target="_blank" rel="noopener noreferrer">优化器源码</a></p>
       <noscript><p>请启用 JavaScript，以使用 Prompt 优化器。</p></noscript>
     </section>

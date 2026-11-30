@@ -76,7 +76,9 @@
   const settingsPanel = $('settings-panel');
   const historyDialog = $('history');
   const historyToggle = $('history-toggle');
+  const historyBody = $('history-body');
   const historyOrder = $('history-order');
+  const dockedHistory = window.matchMedia('(min-width: 1100px)');
   const historyList = $('history-list');
   const historyStatus = $('history-status');
   const historyTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium', hour12: false });
@@ -307,7 +309,7 @@
     row.querySelector('.optimizer-history-preview').textContent = preview.length > 96 ? preview.slice(0, 96) + '…' : preview;
     row.querySelector('.optimizer-history-original').textContent = originalPrompt;
     row.querySelector('.optimizer-history-result').textContent = optimizedPrompt;
-    row.querySelector('button').setAttribute('aria-label', `删除记录：${time.textContent}`);
+    row.querySelector('button').setAttribute('aria-label', `删除记录：${preview.slice(0, 40)}，${time.textContent}`);
     return row;
   }
 
@@ -365,14 +367,42 @@
     return true;
   }
 
+  function showHistory() {
+    if (dockedHistory.matches) historyDialog.show();
+    else historyDialog.showModal();
+  }
+
   historyToggle.addEventListener('click', () => {
-    historyDialog.showModal();
-    historyDialog.scrollTop = 0;
+    if (historyDialog.open) {
+      historyDialog.close();
+      return;
+    }
     refreshHistory();
+    showHistory();
+    historyBody.scrollTop = 0;
+    historyToggle.setAttribute('aria-expanded', 'true');
   });
   $('history-close').addEventListener('click', () => historyDialog.close());
-  historyDialog.addEventListener('click', event => { if (event.target === historyDialog) historyDialog.close(); });
-  historyDialog.addEventListener('close', () => { if (!historyDialog.open) historyToggle.focus(); });
+  historyDialog.addEventListener('click', event => {
+    if (event.target === historyDialog && historyDialog.matches(':modal')) historyDialog.close();
+  });
+  historyDialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && dockedHistory.matches && !event.defaultPrevented) historyDialog.close();
+  });
+  historyDialog.addEventListener('close', () => {
+    if (historyDialog.open) return;
+    historyToggle.setAttribute('aria-expanded', 'false');
+    historyToggle.focus();
+  });
+  dockedHistory.addEventListener('change', () => {
+    if (!historyDialog.open) return;
+    const focused = document.activeElement;
+    const scroll = historyBody.scrollTop;
+    historyDialog.close();
+    showHistory();
+    if (historyDialog.contains(focused)) focused.focus({ preventScroll: true });
+    historyBody.scrollTop = scroll;
+  });
   historyOrder.addEventListener('change', () => {
     historyList.append(...Array.from(historyList.children).sort(compareHistoryRows));
   });

@@ -313,6 +313,8 @@ test('optimizer history keeps full prompts, sorts by completion time, and persis
 
   await id('history-toggle').click();
   assert.equal(await history.isVisible(), true);
+  assert.equal(await id('history-toggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(await history.evaluate(el => el.matches(':modal') && Math.round(el.getBoundingClientRect().right) === innerWidth), true);
   assert.equal(await id('history-empty').isVisible(), true);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.activeElement.id === 'optimizer-history-toggle');
@@ -352,15 +354,31 @@ test('optimizer history keeps full prompts, sorts by completion time, and persis
   assert.equal(await rows.first().locator('.optimizer-history-original').textContent(), originalPrompt);
   assert.equal(await rows.first().locator('.optimizer-history-result').textContent(), optimizedPrompt);
   assert.equal(await rows.first().locator('img, em').count(), 0);
-  const fitsViewport = () => history.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth);
+  const fitsViewport = () => id('history-body').evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth);
   assert.equal(await fitsViewport(), true);
   await snapshots(page, 'optimizer-history-mobile');
   await page.locator('html').evaluate(el => { el.style.fontSize = '200%'; });
   assert.equal(await fitsViewport(), true, 'history fits a narrow viewport with 200% text sizing');
   await page.locator('html').evaluate(el => { el.style.fontSize = ''; });
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.waitForFunction(() => document.querySelector('#optimizer-history').matches('[open]:not(:modal)'));
   assert.equal(await fitsViewport(), true);
+  assert.equal(await rows.first().locator('details').getAttribute('open'), '');
+  assert.equal(await rows.first().locator('summary').evaluate(el => el === document.activeElement), true);
+  assert.equal(await history.evaluate(el => {
+    const panel = el.getBoundingClientRect();
+    const form = document.querySelector('#optimizer-form').getBoundingClientRect();
+    return panel.width <= 330 && panel.left > form.right && panel.top === form.top;
+  }), true);
+  await id('input').click();
+  await page.keyboard.type('Still editable');
+  assert.equal(await id('input').inputValue(), 'Still editable');
+  assert.equal(await history.isVisible(), true);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await snapshots(page, 'optimizer-history-desktop');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => document.querySelector('#optimizer-history').matches(':modal'));
+  assert.equal(await rows.first().locator('details').getAttribute('open'), '');
 
   await rows.first().getByRole('button', { name: /^删除记录/ }).click();
   assert.deepEqual(await timestamps(), [second.toISOString()]);
@@ -373,8 +391,12 @@ test('optimizer history keeps full prompts, sorts by completion time, and persis
   assert.equal(await focused(page), 'optimizer-history-order');
   assert.deepEqual(await storedHistory(page), []);
   assert.equal((await storedConfig(page)).length, 1);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForFunction(() => document.querySelector('#optimizer-history').matches('[open]:not(:modal)'));
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.activeElement.id === 'optimizer-history-toggle');
+  assert.equal(await id('history-toggle').getAttribute('aria-expanded'), 'false');
+  assert.equal(await history.isVisible(), false);
 });
 
 test('optimizer history handles invalid records and unavailable storage', options, async t => {
