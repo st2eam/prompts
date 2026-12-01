@@ -56,11 +56,11 @@
     });
   }
 
-  async function requestCompletion({ apiKey, model, signal }, messages, toolOptions) {
+  async function requestCompletion({ apiKey, model, signal }, messages, options) {
     let response;
     try {
       response = await postDeepSeek(ENDPOINT, apiKey, signal, {
-        model, messages, stream: false, thinking: { type: 'disabled' }, ...toolOptions
+        model, messages, stream: false, thinking: { type: 'disabled' }, ...options
       });
     } catch (error) {
       if (signal.aborted) throw error;
@@ -77,6 +77,10 @@
     const choice = data?.choices?.[0];
     if (choice?.finish_reason === 'length') throw new Error('优化结果被截断，请缩短 Prompt 后重试。');
     return choice?.message;
+  }
+
+  function readCompletionTitle(message) {
+    return typeof message?.title === 'string' ? message.title.trim() : '';
   }
 
   function readSearchQuery(call) {
@@ -120,11 +124,13 @@
   async function requestOptimization({ apiKey, model, messages, signal, webSearch = false }) {
     const config = { apiKey, model, signal };
     const tools = webSearch ? [SEARCH_TOOL] : undefined;
+    const titleOption = { enabled: true };
     if (webSearch) {
       const [system, ...rest] = messages;
       messages = [{ ...system, content: system.content + '\n' + SEARCH_RULES }, ...rest];
     }
-    let message = await requestCompletion(config, messages, { tools });
+    let message = await requestCompletion(config, messages, { tools, title: titleOption });
+    let title = readCompletionTitle(message);
     let searchStatus = null;
     const calls = message?.tool_calls;
     if (webSearch && Array.isArray(calls) && calls.length) {
@@ -145,11 +151,12 @@
         ...results.map((result, index) => ({
           role: 'tool', tool_call_id: calls[index].id, content: JSON.stringify(result)
         }))
-      ], { tools, tool_choice: 'none' });
+      ], { tools, tool_choice: 'none', title: title ? undefined : titleOption });
+      title ||= readCompletionTitle(message);
     }
     const content = message?.content;
     if (typeof content !== 'string' || !content.trim()) throw new Error('接口未返回优化结果，请检查模型配置后重试。');
-    return { content, searchStatus };
+    return { content, searchStatus, title };
   }
 
   // Small explicit interface for deterministic request/template verification.
@@ -407,7 +414,8 @@
     const time = row.querySelector('time');
     time.dateTime = new Date(createdAt).toISOString();
     time.textContent = historyTime.format(createdAt);
-    const preview = optimizedPrompt.trim().replace(/\s+/g, ' ');
+    const savedTitle = typeof record.title === 'string' ? record.title.trim() : '';
+    const preview = (savedTitle || optimizedPrompt.trim()).replace(/\s+/g, ' ');
     const title = row.querySelector('.optimizer-history-preview');
     title.textContent = preview;
     title.title = preview;
@@ -514,8 +522,12 @@
     return true;
   }
 
-  function saveHistory(originalPrompt, optimizedPrompt) {
-    const record = { originalPrompt, optimizedPrompt, createdAt: Date.now() };
+  function saveHistory(originalPrompt, optimizedPrompt, title) {
+    const record = {
+      originalPrompt, optimizedPrompt,
+      title: title || Array.from(originalPrompt.trim().replace(/\s+/g, ' ')).slice(0, 40).join(''),
+      createdAt: Date.now()
+    };
     let key;
     try {
       const id = crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-');
@@ -772,13 +784,13 @@
     busy(true);
     status($('status'), '正在优化…');
     try {
-      const { content, searchStatus } = await requestOptimization({ apiKey, model,
+      const { content, searchStatus, title } = await requestOptimization({ apiKey, model,
         messages: buildMessages(template, originalPrompt), signal: request.controller.signal,
         webSearch: template.mode === 'user' });
       if (request.controller.signal.aborted) throw new Error();
       setResult(content);
       markAppliedHistory(null);
-      const saved = saveHistory(originalPrompt, content);
+      const saved = saveHistory(originalPrompt, content, title);
       const completion = saved ? '优化完成。' : '优化完成，但未能保存历史记录。';
       const searchNote = { available: '已获取网页参考资料。', unavailable: '未取得可用的网页搜索结果。' };
       status($('status'), completion + (searchNote[searchStatus] ?? ''), !saved);

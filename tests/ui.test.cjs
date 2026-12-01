@@ -78,7 +78,7 @@ async function setup(t, { width = 1440, height = 900, touch = false, blockRead =
           request.signal.addEventListener('abort', () => reject(request.signal.reason), { once: true });
         });
         if (state.mode === 'failure') return new Response('', { status: 503 });
-        return Response.json({ choices: [{ message: { content: state.result } }] });
+        return Response.json({ choices: [{ message: { content: state.result, title: state.title } }] });
       }
       throw new Error('Unexpected URL: ' + url);
     };
@@ -313,7 +313,10 @@ test('optimizer only saves credentials explicitly and preserves output through u
 test('the optimizer searches when user prompt optimization needs evidence', options, async t => {
   const { page } = await setup(t);
   const id = name => page.locator('#optimizer-' + name);
-  await page.evaluate(() => { window.uiMock.searchRequests = []; });
+  await page.evaluate(() => {
+    window.uiMock.searchRequests = [];
+    window.uiMock.title = '投影海报优化';
+  });
   await page.getByRole('button', { name: 'DeepSeek 配置' }).click();
   await id('key').fill('browser-test-key');
   await id('input').fill('用朱雀投影制作海报，保留 {{主题}}');
@@ -321,7 +324,10 @@ test('the optimizer searches when user prompt optimization needs evidence', opti
   await waitText(page, '#optimizer-status', '已获取网页参考资料');
   assert.equal(await id('output').inputValue(), 'First result');
   assert.deepEqual(await page.evaluate(() => window.uiMock.searchRequests), [{ query: '朱雀投影 海报', count: 5 }]);
-  assert.equal((await storedHistory(page)).length, 1);
+  const records = await storedHistory(page);
+  assert.equal(records.length, 1);
+  assert.equal(records[0].title, '投影海报优化');
+  assert.equal(await id('history-list').locator('.optimizer-history-preview').textContent(), '投影海报优化');
 
   await page.getByRole('radio', { name: '系统提示词' }).click();
   await page.evaluate(() => { window.uiMock.result = 'System result'; });
@@ -341,6 +347,7 @@ test('optimizer loads both editors from history and deletes entries through more
   const remove = row => row.getByRole('button', { name: /^删除记录/ });
   const originalPrompt = '  总结这段访谈。<em>只使用下方材料</em>\n' + 'x'.repeat(350) + '  ';
   const optimizedPrompt = '  用三句话总结这段访谈，保留关键事实。\n<img src=x>\n' + 'x'.repeat(160) + '\n\n';
+  const generatedTitle = '访谈摘要 <img src=x> ' + '详细'.repeat(20);
   const secondOriginal = '找出访谈的主要观点。';
   const secondResult = '提炼访谈中的三个观点，并给出一句结论。';
   const startedAt = new Date('2026-11-30T09:00:00Z');
@@ -361,7 +368,9 @@ test('optimizer loads both editors from history and deletes entries through more
   await id('settings-toggle').click();
   await id('input').fill(originalPrompt);
   await page.clock.setFixedTime(startedAt);
-  await page.evaluate(result => { uiMock.result = result; uiMock.mode = 'pending'; }, optimizedPrompt);
+  await page.evaluate(({ result, title }) => {
+    Object.assign(uiMock, { result, title, mode: 'pending' });
+  }, { result: optimizedPrompt, title: generatedTitle });
   await id('submit').click();
   await waitText(page, '#optimizer-status', '正在优化');
   assert.deepEqual(await storedHistory(page), []);
@@ -370,7 +379,8 @@ test('optimizer loads both editors from history and deletes entries through more
   await page.evaluate(() => { uiMock.finishOptimization(); });
   await page.waitForFunction(() => document.querySelector('#optimizer-history-list').children.length === 1);
   assert.equal(await focused(page), 'optimizer-history-title');
-  assert.deepEqual(await storedHistory(page), [{ originalPrompt, optimizedPrompt, createdAt: first.getTime() }]);
+  assert.deepEqual(await storedHistory(page), [{ originalPrompt, optimizedPrompt, title: generatedTitle, createdAt: first.getTime() }]);
+  assert.equal(await rows.first().locator('.optimizer-history-preview').textContent(), generatedTitle);
   await id('input').fill('未完成的草稿');
   await use(rows.first()).tap();
   assert.equal(await history.isVisible(), true);
@@ -388,7 +398,7 @@ test('optimizer loads both editors from history and deletes entries through more
   await id('input').fill(secondOriginal);
   await page.getByRole('radio', { name: '系统提示词' }).click();
   await page.clock.setFixedTime(second);
-  await page.evaluate(result => { uiMock.result = result; }, secondResult);
+  await page.evaluate(result => { uiMock.result = result; delete uiMock.title; }, secondResult);
   await id('submit').click();
   await waitText(page, '#optimizer-status', '正在优化');
   assert.equal(await use(rows.first()).isDisabled(), true);
@@ -400,10 +410,10 @@ test('optimizer loads both editors from history and deletes entries through more
   assert.equal(await id('output').inputValue(), '');
   await page.reload();
   assert.deepEqual(await timestamps(), [second.toISOString(), first.toISOString()]);
+  assert.equal(await rows.first().locator('.optimizer-history-preview').textContent(), secondOriginal);
   const title = rows.last().locator('.optimizer-history-preview');
-  const preview = optimizedPrompt.trim().replace(/\s+/g, ' ');
-  assert.equal(await title.textContent(), preview);
-  assert.equal(await title.getAttribute('title'), preview);
+  assert.equal(await title.textContent(), generatedTitle);
+  assert.equal(await title.getAttribute('title'), generatedTitle);
   assert.equal(await title.evaluate(el => {
     const style = getComputedStyle(el);
     return style.whiteSpace === 'nowrap' && style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth;
@@ -512,6 +522,7 @@ test('optimizer history skips invalid records and reports failed deletions', opt
   await page.evaluate(() => { uiMock.blockRemove = true; });
   await waitText(page, '#optimizer-history-status', '已跳过');
   assert.equal(await id('history-list').getByRole('listitem').count(), 1);
+  assert.equal(await id('history-list').locator('.optimizer-history-preview').textContent(), '结果');
   await id('history-list').getByRole('button', { name: /^更多操作/ }).click();
   await id('history-list').getByRole('button', { name: /^删除记录/ }).click();
   await waitText(page, '#optimizer-history-status', '阻止删除');

@@ -29,7 +29,8 @@ test('all six templates preserve evidence, roles and user placeholders', () => {
     }
   }
 });
-test('successful request sends official endpoint and authentication, preserving result', async () => {
+test('successful request asks for a title and returns it alongside the unchanged result', async () => {
+  const content = '  line 1\nline 2  ';
   const h = harness(async (url, options) => {
     assert.equal(url, 'https://api.deepseek.com/chat/completions');
     assert.equal(options.headers.Authorization, 'Bearer test-key');
@@ -37,10 +38,14 @@ test('successful request sends official endpoint and authentication, preserving 
     assert.equal(body.model, 'deepseek-flash'); assert.equal(body.stream, false);
     assert.equal(body.thinking.type, 'disabled');
     assert.equal(body.tools, undefined);
-    return { ok: true, json: async () => ({choices:[{message:{content:'  line 1\nline 2  '}}]}) };
+    assert.deepEqual(body.title, { enabled: true });
+    return { ok: true, json: async () => ({ choices: [{ message: { content, title: '  访谈摘要  ' } }] }) };
   });
-  const result = await h.PromptOptimizer.requestOptimization({apiKey:'test-key',model:'deepseek-flash',messages:[],signal:new AbortController().signal});
-  assert.equal(result.content, '  line 1\nline 2  ');
+  const result = await h.PromptOptimizer.requestOptimization({
+    apiKey: 'test-key', model: 'deepseek-flash', messages: [], signal: new AbortController().signal
+  });
+  assert.equal(result.content, content);
+  assert.equal(result.title, '访谈摘要');
   assert.equal(result.searchStatus, null);
 });
 for (const [code, text] of [[401,'认证'],[403,'认证'],[402,'余额'],[429,'频繁'],[400,'配置'],[404,'配置'],[422,'配置'],[503,'服务'],[418,'请求失败']]) {
@@ -98,6 +103,7 @@ test('a prompt that needs no lookup completes with a single model request', asyn
   assert.deepEqual(urls, [chatEndpoint]);
   assert.equal(result.content, '保留 {{主题}} 的优化结果');
   assert.equal(result.searchStatus, null);
+  assert.equal(result.title, '');
 });
 
 test('searches only the model query and submits sources as tool evidence', async () => {
@@ -112,6 +118,7 @@ test('searches only the model query and submits sources as tool evidence', async
       assert.deepEqual(body, { query: '朱雀投影 海报', count: 5 });
       return Response.json({ results: [source, { url: 'javascript:void(0)', summary: 'invalid URL' }] });
     }
+    assert.deepEqual(body.title, { enabled: true });
     if (urls.length === 1) return completion({ content: null, tool_calls: [call] });
     assert.equal(body.tool_choice, 'none');
     assert.deepEqual(body.messages.at(-2), { role: 'assistant', content: null, tool_calls: [call] });
@@ -119,11 +126,12 @@ test('searches only the model query and submits sources as tool evidence', async
     assert.equal(evidence.role, 'tool');
     assert.equal(evidence.tool_call_id, call.id);
     assert.deepEqual(JSON.parse(evidence.content), { sources: [{ title: source.title, url: source.url, summary: '投影术语说明' }] });
-    return completion({ content: '使用朱雀投影规范制作 {{主题}} 海报。' });
+    return completion({ content: '使用朱雀投影规范制作 {{主题}} 海报。', title: '投影海报优化' });
   });
   const result = await optimizeUserPrompt(h);
   assert.deepEqual(urls, [chatEndpoint, searchEndpoint, chatEndpoint]);
   assert.equal(result.content, '使用朱雀投影规范制作 {{主题}} 海报。');
+  assert.equal(result.title, '投影海报优化');
   assert.equal(result.searchStatus, 'available');
 });
 
@@ -164,14 +172,16 @@ test('search rejects invalid and credential-bearing queries without sending them
 
 test('a transient search failure is retried once', async () => {
   const urls = [];
-  const h = harness(async url => {
+  const h = harness(async (url, options) => {
     urls.push(url);
-    if (urls.length === 1) return completion({ tool_calls: [searchCall('lookup', '朱雀投影')] });
+    if (urls.length === 1) return completion({ title: '投影海报优化', tool_calls: [searchCall('lookup', '朱雀投影')] });
     if (url === searchEndpoint) return new Response('', { status: 429 });
+    assert.equal(JSON.parse(options.body).title, undefined);
     return completion({ content: '优化稿' });
   });
   const result = await optimizeUserPrompt(h);
   assert.deepEqual(urls, [chatEndpoint, searchEndpoint, searchEndpoint, chatEndpoint]);
+  assert.equal(result.title, '投影海报优化');
   assert.equal(result.searchStatus, 'unavailable');
 });
 
