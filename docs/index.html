@@ -68,10 +68,7 @@
         <aside class="optimizer-history" id="optimizer-history" aria-labelledby="optimizer-history-title">
           <div class="optimizer-history-header">
             <h2 id="optimizer-history-title" tabindex="-1">历史记录</h2>
-            <select class="ds-input" id="optimizer-history-order" aria-label="按时间排序" disabled>
-              <option value="newest">最新优先</option>
-              <option value="oldest">最早优先</option>
-            </select>
+            <button class="optimizer-history-clear" id="optimizer-history-clear" type="button" disabled>清空全部历史记录</button>
           </div>
           <div class="optimizer-history-body" id="optimizer-history-body">
             <p class="optimizer-status" id="optimizer-history-status" role="status" aria-atomic="true"></p>
@@ -80,25 +77,19 @@
             <template id="optimizer-history-item">
               <li class="optimizer-history-item">
                 <div class="optimizer-history-row">
-                  <button class="optimizer-history-use" type="button" title="填入输入框">
+                  <button class="optimizer-history-use" type="button">
                     <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
                     <span>
-                      <span class="visually-hidden">填入输入框：</span>
+                      <span class="visually-hidden">载入记录：</span>
                       <span class="optimizer-history-preview"></span>
                       <time></time>
                     </span>
                   </button>
-                  <button class="icon-button optimizer-history-expand" type="button" aria-expanded="false" aria-label="记录详情" title="记录详情">
-                    <svg class="optimizer-chevron ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  <button class="icon-button optimizer-history-more" type="button" aria-expanded="false" aria-label="更多操作" title="更多">
+                    <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/></svg>
                   </button>
                 </div>
-                <div class="optimizer-history-detail" hidden>
-                  <dl>
-                    <dt>优化结果</dt>
-                    <dd><pre class="optimizer-history-result" tabindex="0" role="region" aria-label="完整优化结果"></pre></dd>
-                    <dt>原始提示词</dt>
-                    <dd><pre class="optimizer-history-original" tabindex="0" role="region" aria-label="完整原始提示词"></pre></dd>
-                  </dl>
+                <div class="optimizer-history-actions" hidden>
                   <button class="optimizer-history-delete" type="button">删除记录</button>
                 </div>
               </li>
@@ -134,11 +125,10 @@
               <textarea id="optimizer-input" spellcheck="false"></textarea>
               <div class="optimizer-editor-footer">
                 <div class="optimizer-actions">
-                  <button class="button button-primary" id="optimizer-submit" type="submit" aria-describedby="optimizer-request-note">开始优化</button>
+                  <button class="button button-primary" id="optimizer-submit" type="submit">开始优化</button>
                   <button class="button button-secondary" id="optimizer-cancel" type="button" hidden>取消请求</button>
                   <button class="button button-secondary" id="optimizer-clear" type="button" disabled>清空内容</button>
                 </div>
-                <p class="optimizer-storage-note" id="optimizer-request-note">提示词将发送至 DeepSeek；成功后，原文和结果以明文保存在此浏览器。</p>
                 <div class="optimizer-input-feedback">
                   <p id="optimizer-status" class="optimizer-status" role="status" aria-atomic="true"></p>
                   <button class="optimizer-history-undo" id="optimizer-history-undo" type="button" hidden>撤销</button>
