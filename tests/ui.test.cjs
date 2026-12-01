@@ -20,7 +20,7 @@ const storedHistory = page => page.evaluate(prefix => Object.keys(localStorage)
 const storedConfig = page => page.evaluate(prefix => Object.keys(localStorage)
   .filter(key => !key.startsWith(prefix)), historyPrefix);
 
-async function setup(t, { width = 1440, height = 900, touch = false } = {}) {
+async function setup(t, { width = 1440, height = 900, touch = false, blockRead = false } = {}) {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, reducedMotion: 'reduce' });
@@ -39,9 +39,10 @@ async function setup(t, { width = 1440, height = 900, touch = false } = {}) {
     assets.push(path.basename(file));
     return route.fulfill({ path: file });
   });
-  await page.addInitScript(source => {
+  await page.addInitScript(({ source, blockRead }) => {
     const state = window.uiMock = { copies: [], denied: false, sourceCalls: [], storageWrites: 0, blockStorage: false, auth: [], mode: 'success', result: 'First result' };
-    for (const [method, flag] of [['getItem', 'blockRead'], ['setItem', 'blockStorage'], ['removeItem', 'blockRemove']]) {
+    if (blockRead) Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage denied'); } });
+    for (const [method, flag] of [['setItem', 'blockStorage'], ['removeItem', 'blockRemove']]) {
       const original = Storage.prototype[method];
       Storage.prototype[method] = function (...args) {
         if (method === 'setItem') state.storageWrites += 1;
@@ -71,7 +72,7 @@ async function setup(t, { width = 1440, height = 900, touch = false } = {}) {
       }
       throw new Error('Unexpected URL: ' + url);
     };
-  }, original);
+  }, { source: original, blockRead });
   await page.goto(origin + '/prompts/');
   t.after(() => {
     assert.deepEqual(pageErrors, []);
@@ -299,25 +300,27 @@ test('optimizer only saves credentials explicitly and preserves output through u
   await snapshots(page, 'optimizer-1440');
 });
 
-test('optimizer history keeps full prompts, sorts by completion time, and persists individual deletions', options, async t => {
-  const { page } = await setup(t, { width: 320, height: 620 });
+test('optimizer history applies results, preserves full prompts, and supports sorting and deletion', options, async t => {
+  const { page } = await setup(t, { width: 320, height: 620, touch: true });
   const id = name => page.locator('#optimizer-' + name);
   const history = id('history');
   const rows = id('history-list').getByRole('listitem');
   const timestamps = () => rows.locator('time').evaluateAll(times => times.map(time => time.dateTime));
-  const originalPrompt = '  <em>原始提示词</em>\n' + 'x'.repeat(350) + '  ';
-  const optimizedPrompt = '  <img src=x>\n优化结果\n\n';
+  const use = row => row.getByRole('button', { name: /^填入输入框/ });
+  const expand = row => row.getByRole('button', { name: /^记录详情/ });
+  const originalPrompt = '  总结这段访谈。<em>只使用下方材料</em>\n' + 'x'.repeat(350) + '  ';
+  const optimizedPrompt = '  用三句话总结这段访谈，保留关键事实。\n<img src=x>\n\n';
+  const secondResult = '提炼访谈中的三个观点，并给出一句结论。';
   const startedAt = new Date('2026-11-30T09:00:00Z');
   const first = new Date('2026-11-30T09:01:00Z');
   const second = new Date('2026-11-30T09:02:00Z');
 
-  await id('history-toggle').click();
   assert.equal(await history.isVisible(), true);
-  assert.equal(await id('history-toggle').getAttribute('aria-expanded'), 'true');
-  assert.equal(await history.evaluate(el => el.matches(':modal') && Math.round(el.getBoundingClientRect().right) === innerWidth), true);
+  assert.equal(await page.getByRole('complementary', { name: '历史记录' }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: '历史记录', exact: true }).count(), 0);
+  assert.equal(await history.evaluate(el => el.getBoundingClientRect().bottom < document.querySelector('#optimizer-form').getBoundingClientRect().top), true);
   assert.equal(await id('history-empty').isVisible(), true);
-  await page.keyboard.press('Escape');
-  await page.waitForFunction(() => document.activeElement.id === 'optimizer-history-toggle');
+  assert.equal(await id('history-order').isDisabled(), true);
 
   await id('settings-toggle').click();
   await id('key').fill('mock-key');
@@ -329,94 +332,141 @@ test('optimizer history keeps full prompts, sorts by completion time, and persis
   await id('submit').click();
   await waitText(page, '#optimizer-status', '正在优化');
   assert.deepEqual(await storedHistory(page), []);
-  await id('history-toggle').click();
-  assert.equal(await focused(page), 'optimizer-history-close');
+  await id('history-title').focus();
   await page.clock.setFixedTime(first);
   await page.evaluate(() => { uiMock.finishOptimization(); });
   await page.waitForFunction(() => document.querySelector('#optimizer-history-list').children.length === 1);
-  assert.equal(await focused(page), 'optimizer-history-close');
+  assert.equal(await focused(page), 'optimizer-history-title');
   assert.deepEqual(await storedHistory(page), [{ originalPrompt, optimizedPrompt, createdAt: first.getTime() }]);
-  await id('history-close').click();
+  await use(rows.first()).tap();
+  assert.equal(await history.isVisible(), true);
+  assert.equal(await focused(page), 'optimizer-input');
+  assert.equal(await id('input').inputValue(), optimizedPrompt);
+  assert.equal(await id('input-count').textContent(), `${optimizedPrompt.length} 字`);
+  assert.equal(await id('output').inputValue(), optimizedPrompt);
+  assert.equal(await page.evaluate(() => uiMock.auth.length), 1);
+  assert.equal((await storedHistory(page)).length, 1);
+  await id('history-undo').click();
+  assert.equal(await id('input').inputValue(), originalPrompt);
+  assert.equal(await id('output').inputValue(), optimizedPrompt);
+  assert.equal(await id('history-undo').isVisible(), false);
 
   await page.getByRole('radio', { name: '系统提示词' }).click();
   await page.clock.setFixedTime(second);
-  await page.evaluate(() => { uiMock.mode = 'success'; });
+  await page.evaluate(result => { uiMock.result = result; }, secondResult);
   await id('submit').click();
+  await waitText(page, '#optimizer-status', '正在优化');
+  assert.equal(await use(rows.first()).isDisabled(), true);
+  assert.equal(await expand(rows.first()).isEnabled(), true);
+  await page.evaluate(() => { uiMock.finishOptimization(); });
   await waitText(page, '#optimizer-status', '优化完成');
+  assert.equal(await use(rows.first()).isEnabled(), true);
   await id('clear').click();
   assert.equal(await id('output').inputValue(), '');
   await page.reload();
-  await id('history-toggle').click();
   assert.deepEqual(await timestamps(), [second.toISOString(), first.toISOString()]);
   await id('history-order').selectOption('oldest');
   assert.deepEqual(await timestamps(), [first.toISOString(), second.toISOString()]);
-  await rows.first().locator('summary').press('Enter');
-  assert.equal(await rows.first().locator('.optimizer-history-original').textContent(), originalPrompt);
+  await expand(rows.first()).press('Enter');
+  assert.equal(await id('input').inputValue(), '');
+  const originalRegion = rows.first().getByRole('region', { name: '完整原始提示词' });
+  assert.equal(await originalRegion.textContent(), originalPrompt);
+  assert.equal(await originalRegion.evaluate(el => el.scrollHeight > el.clientHeight), true);
   assert.equal(await rows.first().locator('.optimizer-history-result').textContent(), optimizedPrompt);
   assert.equal(await rows.first().locator('img, em').count(), 0);
   const fitsViewport = () => id('history-body').evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth);
   assert.equal(await fitsViewport(), true);
+  assert.equal(await id('history-body').evaluate(el => el.scrollHeight > el.clientHeight), true);
   await snapshots(page, 'optimizer-history-mobile');
   await page.locator('html').evaluate(el => { el.style.fontSize = '200%'; });
   assert.equal(await fitsViewport(), true, 'history fits a narrow viewport with 200% text sizing');
   await page.locator('html').evaluate(el => { el.style.fontSize = ''; });
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.waitForFunction(() => document.querySelector('#optimizer-history').matches('[open]:not(:modal)'));
+  await page.setViewportSize({ width: 900, height: 900 });
   assert.equal(await fitsViewport(), true);
-  assert.equal(await rows.first().locator('details').getAttribute('open'), '');
-  assert.equal(await rows.first().locator('summary').evaluate(el => el === document.activeElement), true);
-  assert.equal(await history.evaluate(el => {
+  assert.equal(await expand(rows.first()).getAttribute('aria-expanded'), 'true');
+  assert.equal(await expand(rows.first()).evaluate(el => el === document.activeElement), true);
+  const fillsWorkbench = () => history.evaluate(el => {
     const panel = el.getBoundingClientRect();
+    const workbench = el.parentElement.getBoundingClientRect();
     const form = document.querySelector('#optimizer-form').getBoundingClientRect();
-    return panel.width <= 330 && panel.left > form.right && panel.top === form.top;
-  }), true);
-  await id('input').click();
-  await page.keyboard.type('Still editable');
-  assert.equal(await id('input').inputValue(), 'Still editable');
+    return panel.width <= 312 && panel.right < form.left && panel.top === workbench.top &&
+      panel.bottom === workbench.bottom && panel.height === form.height;
+  });
+  assert.equal(await fillsWorkbench(), true);
+  await id('input').fill('保留引文，不要改写受访者的原话。');
+  await use(rows.first()).press('Enter');
+  assert.equal(await id('input').inputValue(), optimizedPrompt);
+  assert.equal(await id('output').inputValue(), '');
+  assert.equal(await focused(page), 'optimizer-input');
+  assert.equal(await use(rows.first()).getAttribute('aria-current'), 'true');
   assert.equal(await history.isVisible(), true);
   await page.setViewportSize({ width: 1440, height: 900 });
+  const previousHeight = await history.evaluate(el => el.clientHeight);
+  await id('input').evaluate(el => { el.style.height = '480px'; });
+  assert.equal(await fillsWorkbench(), true);
+  assert.equal(await history.evaluate(el => el.clientHeight > 512), true);
+  assert.equal(await history.evaluate(el => el.clientHeight) > previousHeight, true);
+  await id('input').evaluate(el => { el.style.height = ''; });
   await snapshots(page, 'optimizer-history-desktop');
+  await use(rows.last()).click();
+  assert.equal(await id('input').inputValue(), secondResult);
+  assert.equal(await use(rows.first()).getAttribute('aria-current'), null);
+  assert.equal(await use(rows.last()).getAttribute('aria-current'), 'true');
+  await id('history-undo').click();
+  assert.equal(await id('input').inputValue(), optimizedPrompt);
+  assert.equal(await use(rows.first()).getAttribute('aria-current'), 'true');
+  await use(rows.last()).click();
+  await expand(rows.last()).click();
+  assert.equal(await expand(rows.first()).getAttribute('aria-expanded'), 'false');
+  assert.equal(await expand(rows.last()).getAttribute('aria-expanded'), 'true');
+  await expand(rows.first()).click();
+  await id('input').press('End');
+  await page.keyboard.type('!');
+  assert.equal(await id('history-undo').isVisible(), false);
+  assert.equal(await use(rows.last()).getAttribute('aria-current'), null);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForFunction(() => document.querySelector('#optimizer-history').matches(':modal'));
-  assert.equal(await rows.first().locator('details').getAttribute('open'), '');
+  assert.equal(await expand(rows.first()).getAttribute('aria-expanded'), 'true');
 
   await rows.first().getByRole('button', { name: /^删除记录/ }).click();
   assert.deepEqual(await timestamps(), [second.toISOString()]);
-  assert.equal(await rows.first().getByRole('button', { name: /^删除记录/ }).evaluate(el => el === document.activeElement), true);
+  assert.equal(await expand(rows.first()).evaluate(el => el === document.activeElement), true);
   await page.reload();
-  await id('history-toggle').click();
   assert.deepEqual(await timestamps(), [second.toISOString()]);
+  await expand(rows.first()).click();
   await rows.first().getByRole('button', { name: /^删除记录/ }).click();
   assert.equal(await id('history-empty').isVisible(), true);
-  assert.equal(await focused(page), 'optimizer-history-order');
+  assert.equal(await focused(page), 'optimizer-history-title');
   assert.deepEqual(await storedHistory(page), []);
   assert.equal((await storedConfig(page)).length, 1);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.waitForFunction(() => document.querySelector('#optimizer-history').matches('[open]:not(:modal)'));
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => document.activeElement.id === 'optimizer-history-toggle');
-  assert.equal(await id('history-toggle').getAttribute('aria-expanded'), 'false');
-  assert.equal(await history.isVisible(), false);
+  assert.equal(await history.isVisible(), true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await fillsWorkbench(), true, 'empty history also fills the workbench height');
 });
 
-test('optimizer history handles invalid records and unavailable storage', options, async t => {
+test('optimizer keeps the sidebar visible when history storage cannot be read', options, async t => {
+  const { page } = await setup(t, { blockRead: true });
+  await waitText(page, '#optimizer-history-status', '阻止读取');
+  assert.equal(await page.locator('#optimizer-history').isVisible(), true);
+  assert.equal(await page.locator('#optimizer-history-empty').isVisible(), false);
+  await page.locator('#optimizer-input').fill('仍可编辑提示词');
+  assert.equal(await page.locator('#optimizer-input').inputValue(), '仍可编辑提示词');
+});
+
+test('optimizer history skips invalid records and reports failed deletions', options, async t => {
   const { page } = await setup(t);
   const id = name => page.locator('#optimizer-' + name);
   await page.evaluate(prefix => {
     localStorage.setItem(prefix + 'good', JSON.stringify({ originalPrompt: '原文', optimizedPrompt: '结果', createdAt: 1 }));
     localStorage.setItem(prefix + 'broken', '{');
     localStorage.setItem(prefix + 'invalid', JSON.stringify({ originalPrompt: '原文', optimizedPrompt: '结果', createdAt: 9e15 }));
-    uiMock.blockRead = true;
   }, historyPrefix);
 
-  await id('history-toggle').click();
-  await waitText(page, '#optimizer-history-status', '阻止读取');
-  assert.equal(await id('history-empty').isVisible(), false);
-  await id('history-close').click();
-  await page.evaluate(() => { uiMock.blockRead = false; uiMock.blockRemove = true; });
-  await id('history-toggle').click();
+  await page.reload();
+  await page.evaluate(() => { uiMock.blockRemove = true; });
   await waitText(page, '#optimizer-history-status', '已跳过');
   assert.equal(await id('history-list').getByRole('listitem').count(), 1);
+  await id('history-list').getByRole('button', { name: /^记录详情/ }).click();
   await id('history-list').getByRole('button', { name: /^删除记录/ }).click();
   await waitText(page, '#optimizer-history-status', '阻止删除');
   assert.equal(await id('history-list').getByRole('listitem').count(), 1);

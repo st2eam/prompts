@@ -71,16 +71,16 @@
   let activeTemplateOptionId = '';
   let ignoreNextTriggerClick = false;
   let copyFeedbackTimer = null;
+  let historyDetailId = 0;
+  let appliedHistoryKey = null;
+  let historyUndo = null;
 
   const settingsToggle = $('settings-toggle');
   const settingsPanel = $('settings-panel');
-  const historyDialog = $('history');
-  const historyToggle = $('history-toggle');
-  const historyBody = $('history-body');
   const historyOrder = $('history-order');
-  const dockedHistory = window.matchMedia('(min-width: 1100px)');
   const historyList = $('history-list');
   const historyStatus = $('history-status');
+  const historyUndoButton = $('history-undo');
   const historyTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium', hour12: false });
   const modeGroup = $('mode');
   const modeButtons = Array.from(modeGroup.querySelectorAll('[role="radio"]'));
@@ -262,6 +262,8 @@
     for (const id of ['submit', 'input', 'key', 'model', 'config-clear', 'key-toggle']) $(id).disabled = isBusy;
     updateClearAvailability();
     templateTrigger.disabled = isBusy;
+    for (const button of historyList.querySelectorAll('.optimizer-history-use')) button.disabled = isBusy;
+    if (isBusy) clearHistoryUndo();
     for (const btn of modeButtons) btn.disabled = isBusy;
     $('config').querySelector('[type="submit"]').disabled = isBusy;
     $('cancel').hidden = !isBusy;
@@ -305,12 +307,65 @@
     const time = row.querySelector('time');
     time.dateTime = new Date(createdAt).toISOString();
     time.textContent = historyTime.format(createdAt);
-    const preview = originalPrompt.trim().replace(/\s+/g, ' ');
+    const preview = optimizedPrompt.trim().replace(/\s+/g, ' ');
     row.querySelector('.optimizer-history-preview').textContent = preview.length > 96 ? preview.slice(0, 96) + '…' : preview;
     row.querySelector('.optimizer-history-original').textContent = originalPrompt;
     row.querySelector('.optimizer-history-result').textContent = optimizedPrompt;
-    row.querySelector('button').setAttribute('aria-label', `删除记录：${preview.slice(0, 40)}，${time.textContent}`);
+    const useButton = row.querySelector('.optimizer-history-use');
+    useButton.disabled = isBusy;
+    if (key === appliedHistoryKey) useButton.setAttribute('aria-current', 'true');
+    const detail = row.querySelector('.optimizer-history-detail');
+    detail.id = `optimizer-history-detail-${++historyDetailId}`;
+    const entryLabel = `${preview.slice(0, 40)}，${time.textContent}`;
+    const expand = row.querySelector('.optimizer-history-expand');
+    expand.setAttribute('aria-controls', detail.id);
+    expand.setAttribute('aria-label', `记录详情：${entryLabel}`);
+    row.querySelector('.optimizer-history-delete').setAttribute('aria-label', `删除记录：${entryLabel}`);
     return row;
+  }
+
+  function markAppliedHistory(key) {
+    if (key === appliedHistoryKey) return;
+    historyList.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    appliedHistoryKey = key;
+    if (key === null) return;
+    const row = Array.from(historyList.children).find(item => item.dataset.historyKey === key);
+    row?.querySelector('.optimizer-history-use').setAttribute('aria-current', 'true');
+  }
+
+  function setHistoryInput(value, key) {
+    $('input').value = value;
+    setInputInvalid(false);
+    updateInputMeta();
+    markAppliedHistory(key);
+  }
+
+  function clearHistoryUndo() {
+    historyUndo = null;
+    historyUndoButton.hidden = true;
+  }
+
+  function applyHistory(row) {
+    const input = $('input');
+    const value = row.querySelector('.optimizer-history-result').textContent;
+    if (input.value !== value) {
+      historyUndo = input.value ? { value: input.value, key: appliedHistoryKey } : null;
+      historyUndoButton.hidden = !historyUndo;
+    }
+    setHistoryInput(value, row.dataset.historyKey);
+    input.focus();
+    status($('status'), '已填入输入框。');
+  }
+
+  function setHistoryDetail(button, expanded) {
+    button.setAttribute('aria-expanded', String(expanded));
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !expanded;
+  }
+
+  function updateHistoryControls(readFailed = false) {
+    const count = historyList.childElementCount;
+    $('history-empty').hidden = readFailed || count > 0;
+    historyOrder.disabled = count < 2;
   }
 
   function compareHistoryRows(a, b) {
@@ -318,7 +373,7 @@
     return (historyOrder.value === 'oldest' ? byTime : -byTime) || a.dataset.historyKey.localeCompare(b.dataset.historyKey);
   }
 
-  function refreshHistory() {
+  function loadHistory() {
     const rows = [];
     let skipped = false;
     try {
@@ -329,7 +384,7 @@
         if (saved === null) continue;
         let record;
         try { record = JSON.parse(saved); } catch { skipped = true; continue; }
-        if (typeof record?.originalPrompt !== 'string' || typeof record.optimizedPrompt !== 'string' ||
+        if (typeof record?.originalPrompt !== 'string' || typeof record.optimizedPrompt !== 'string' || !record.optimizedPrompt.trim() ||
             !Number.isInteger(record.createdAt) || !Number.isFinite(new Date(record.createdAt).getTime())) {
           skipped = true;
           continue;
@@ -338,12 +393,12 @@
       }
     } catch {
       historyList.replaceChildren();
-      $('history-empty').hidden = true;
+      updateHistoryControls(true);
       status(historyStatus, '浏览器阻止读取历史记录。', true);
       return;
     }
     historyList.replaceChildren(...rows.sort(compareHistoryRows));
-    $('history-empty').hidden = rows.length > 0;
+    updateHistoryControls();
     status(historyStatus, skipped ? '部分历史记录无法读取，已跳过。' : '', skipped);
   }
 
@@ -355,72 +410,52 @@
       key = HISTORY_PREFIX + id;
       localStorage.setItem(key, JSON.stringify(record));
     } catch {
-      if (historyDialog.open) status(historyStatus, '未能保存本次历史记录，请检查浏览器存储权限或空间。', true);
       return false;
     }
-    if (historyDialog.open) {
-      const row = createHistoryRow(key, record);
-      const next = Array.from(historyList.children).find(item => compareHistoryRows(row, item) < 0);
-      historyList.insertBefore(row, next ?? null);
-      $('history-empty').hidden = true;
-    }
+    const row = createHistoryRow(key, record);
+    const next = Array.from(historyList.children).find(item => compareHistoryRows(row, item) < 0);
+    historyList.insertBefore(row, next ?? null);
+    updateHistoryControls();
     return true;
   }
 
-  function showHistory() {
-    if (dockedHistory.matches) historyDialog.show();
-    else historyDialog.showModal();
-  }
-
-  historyToggle.addEventListener('click', () => {
-    if (historyDialog.open) {
-      historyDialog.close();
-      return;
-    }
-    refreshHistory();
-    showHistory();
-    historyBody.scrollTop = 0;
-    historyToggle.setAttribute('aria-expanded', 'true');
-  });
-  $('history-close').addEventListener('click', () => historyDialog.close());
-  historyDialog.addEventListener('click', event => {
-    if (event.target === historyDialog && historyDialog.matches(':modal')) historyDialog.close();
-  });
-  historyDialog.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && dockedHistory.matches && !event.defaultPrevented) historyDialog.close();
-  });
-  historyDialog.addEventListener('close', () => {
-    if (historyDialog.open) return;
-    historyToggle.setAttribute('aria-expanded', 'false');
-    historyToggle.focus();
-  });
-  dockedHistory.addEventListener('change', () => {
-    if (!historyDialog.open) return;
-    const focused = document.activeElement;
-    const scroll = historyBody.scrollTop;
-    historyDialog.close();
-    showHistory();
-    if (historyDialog.contains(focused)) focused.focus({ preventScroll: true });
-    historyBody.scrollTop = scroll;
-  });
   historyOrder.addEventListener('change', () => {
     historyList.append(...Array.from(historyList.children).sort(compareHistoryRows));
   });
   historyList.addEventListener('click', event => {
-    const button = event.target.closest('.optimizer-history-delete');
+    const button = event.target.closest('button');
     if (!button) return;
-    const row = button.closest('li');
-    try {
-      localStorage.removeItem(row.dataset.historyKey);
-    } catch {
-      status(historyStatus, '浏览器阻止删除历史记录，请检查存储权限。', true);
-      return;
+    const row = button.closest('.optimizer-history-item');
+    if (button.matches('.optimizer-history-use')) {
+      if (!isBusy) applyHistory(row);
+    } else if (button.matches('.optimizer-history-expand')) {
+      const open = historyList.querySelector('.optimizer-history-expand[aria-expanded="true"]');
+      if (open) setHistoryDetail(open, false);
+      if (open !== button) {
+        setHistoryDetail(button, true);
+        button.scrollIntoView({ block: 'nearest' });
+      }
+    } else if (button.matches('.optimizer-history-delete')) {
+      try {
+        localStorage.removeItem(row.dataset.historyKey);
+      } catch {
+        status(historyStatus, '浏览器阻止删除历史记录，请检查存储权限。', true);
+        return;
+      }
+      const adjacent = row.nextElementSibling || row.previousElementSibling;
+      if (row.dataset.historyKey === appliedHistoryKey) markAppliedHistory(null);
+      row.remove();
+      updateHistoryControls();
+      status(historyStatus, '已删除该条记录。');
+      (adjacent?.querySelector('.optimizer-history-expand') ?? $('history-title')).focus();
     }
-    const adjacent = row.nextElementSibling || row.previousElementSibling;
-    row.remove();
-    $('history-empty').hidden = historyList.children.length > 0;
-    status(historyStatus, '已删除该条记录。');
-    (adjacent?.querySelector('button') ?? historyOrder).focus();
+  });
+  historyUndoButton.addEventListener('click', () => {
+    if (!historyUndo || isBusy) return;
+    setHistoryInput(historyUndo.value, historyUndo.key);
+    clearHistoryUndo();
+    status($('status'), '已恢复之前的输入。');
+    $('input').focus();
   });
 
   settingsToggle.addEventListener('click', () => {
@@ -516,6 +551,8 @@
   });
 
   $('input').addEventListener('input', () => {
+    clearHistoryUndo();
+    if (appliedHistoryKey !== null) markAppliedHistory(null);
     updateInputMeta();
     if ($('input').value.trim()) {
       setInputInvalid(false);
@@ -547,9 +584,8 @@
     }
   });
   $('clear').addEventListener('click', () => {
-    $('input').value = '';
-    updateInputMeta();
-    setInputInvalid(false);
+    clearHistoryUndo();
+    setHistoryInput('', null);
     setResult('');
     status($('status'), '');
     $('input').focus();
@@ -620,4 +656,5 @@
   setResult('');
   renderTemplates();
   updateInputMeta();
+  loadHistory();
 })();
