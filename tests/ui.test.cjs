@@ -61,8 +61,18 @@ async function setup(t, { width = 1440, height = 900, touch = false, blockRead =
         if (state.holdSource) await new Promise(resolve => { state.finishSource = resolve; });
         return new Response(source);
       }
+      if (url === 'https://api.deepseek.com/v1/tools/search') {
+        state.searchRequests.push(JSON.parse(request.body));
+        return Response.json({ results: [{ title: '投影规范', url: 'https://example.com/spec', summary: '术语说明' }] });
+      }
       if (url === 'https://api.deepseek.com/chat/completions') {
         state.auth.push(request.headers.Authorization);
+        const body = JSON.parse(request.body);
+        if (state.searchRequests && body.tools && body.tool_choice !== 'none') {
+          return Response.json({ choices: [{ message: { tool_calls: [{
+            id: 'lookup', type: 'function', function: { name: 'search_deepseek_web', arguments: '{"query":"朱雀投影 海报"}' }
+          }] } }] });
+        }
         if (state.mode === 'pending') await new Promise((resolve, reject) => {
           state.finishOptimization = resolve;
           request.signal.addEventListener('abort', () => reject(request.signal.reason), { once: true });
@@ -298,6 +308,26 @@ test('optimizer only saves credentials explicitly and preserves output through u
   await page.locator('.topnav a[href="#optimizer"]').click();
   assert.equal(await page.evaluate(() => document.querySelector('#optimizer-title').getBoundingClientRect().top >= document.querySelector('.topbar').getBoundingClientRect().bottom), true);
   await snapshots(page, 'optimizer-1440');
+});
+
+test('the optimizer searches when user prompt optimization needs evidence', options, async t => {
+  const { page } = await setup(t);
+  const id = name => page.locator('#optimizer-' + name);
+  await page.evaluate(() => { window.uiMock.searchRequests = []; });
+  await page.getByRole('button', { name: 'DeepSeek 配置' }).click();
+  await id('key').fill('browser-test-key');
+  await id('input').fill('用朱雀投影制作海报，保留 {{主题}}');
+  await id('submit').click();
+  await waitText(page, '#optimizer-status', '已获取网页参考资料');
+  assert.equal(await id('output').inputValue(), 'First result');
+  assert.deepEqual(await page.evaluate(() => window.uiMock.searchRequests), [{ query: '朱雀投影 海报', count: 5 }]);
+  assert.equal((await storedHistory(page)).length, 1);
+
+  await page.getByRole('radio', { name: '系统提示词' }).click();
+  await page.evaluate(() => { window.uiMock.result = 'System result'; });
+  await id('submit').click();
+  await page.waitForFunction(() => document.querySelector('#optimizer-output').value === 'System result');
+  assert.equal(await page.evaluate(() => window.uiMock.searchRequests.length), 1);
 });
 
 test('optimizer loads both editors from history and deletes entries through more actions', options, async t => {
