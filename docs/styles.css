@@ -622,7 +622,8 @@ code { font-family: var(--mono); }
 .optimizer-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 .optimizer-editors {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  --editor-height: clamp(240px, 33dvh, 340px);
+  grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
@@ -635,22 +636,50 @@ code { font-family: var(--mono); }
   align-items: center;
   justify-content: space-between;
   gap: var(--space-1);
+  min-height: 50px;
   margin: 0;
   padding: 12px var(--space-2);
   border-bottom: 1px solid var(--line);
 }
-.optimizer .optimizer-editor-head label { margin: 0; font-size: .875rem; font-weight: 600; }
+.optimizer .optimizer-editor-head :is(label, h2) { margin: 0; font-size: .875rem; font-weight: 650; }
 .optimizer-char-count { color: var(--muted); font: 600 .75rem/1 var(--mono); font-variant-numeric: tabular-nums; }
 .optimizer-result .optimizer-editor-head {
   border-start-end-radius: calc(var(--radius) - 1px);
   background: var(--accent-soft);
   color: var(--accent-dark);
 }
-.optimizer textarea {
+.optimizer-output-state {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.optimizer-output-state:is([data-state="waiting"], [data-state="searching"], [data-state="streaming"]) {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--accent-dark);
+}
+.optimizer-output-state[data-state="streaming"]::before {
+  display: inline-block;
+  width: .45em;
+  height: .45em;
+  margin-inline-end: .5em;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: .12em;
+  content: '';
+}
+.optimizer-output-state:is([data-state="partial"], [data-state="error"]) { color: var(--error); }
+.optimizer-output-state[data-state="complete"] { color: var(--accent-dark); }
+.optimizer :is(textarea, .optimizer-output) {
   display: block;
   width: 100%;
   flex: 0 0 auto;
-  height: 230px;
+  height: var(--editor-height);
   min-height: 130px;
   padding: var(--space-2);
   resize: vertical;
@@ -663,10 +692,21 @@ code { font-family: var(--mono); }
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 }
-.optimizer textarea[readonly] { resize: none; }
+.optimizer .optimizer-output {
+  overflow: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+  resize: none;
+  line-height: 1.75;
+}
+.optimizer-response-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.optimizer-output-placeholder { margin: 0; color: var(--muted); font-size: .875rem; }
 .optimizer textarea:disabled { color: var(--muted); }
-.optimizer textarea:focus-visible { outline-offset: -2px; }
+.optimizer :is(textarea, .optimizer-output):focus-visible { outline-offset: -2px; }
 .optimizer-editor-footer { padding: 12px var(--space-2); border-top: 1px solid var(--line); }
+.optimizer-result-footer { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
+.optimizer-result-footer .optimizer-output-link { white-space: nowrap; color: var(--accent-dark); }
+.optimizer-output-note { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .8125rem; }
 #optimizer-copy-status:not(.is-error) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #optimizer-copy { gap: 6px; }
 #optimizer-copy.is-copied { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); }
@@ -722,6 +762,7 @@ code { font-family: var(--mono); }
   .optimizer-result { border-inline-start: 0; border-top: 1px solid var(--line-strong); }
   .optimizer-result .optimizer-editor-head { border-start-end-radius: 0; }
   .optimizer textarea { height: 180px; }
+  .optimizer .optimizer-output { --editor-height: clamp(180px, 40dvh, 280px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .optimizer-chevron, .ds-select-chevron { transition: none; }

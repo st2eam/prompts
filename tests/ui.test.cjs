@@ -63,22 +63,50 @@ async function setup(t, { width = 1440, height = 900, touch = false, blockRead =
       }
       if (url === 'https://api.deepseek.com/v1/tools/search') {
         state.searchRequests.push(JSON.parse(request.body));
+        if (state.holdSearch) await new Promise(resolve => { state.finishSearch = resolve; });
         return Response.json({ results: [{ title: '投影规范', url: 'https://example.com/spec', summary: '术语说明' }] });
       }
       if (url === 'https://api.deepseek.com/chat/completions') {
         state.auth.push(request.headers.Authorization);
         const body = JSON.parse(request.body);
+        if (!body.stream) throw new Error('Expected streaming request');
+        const send = (controller, delta, finish_reason = null) => {
+          const chunk = JSON.stringify({ choices: [{ index: 0, delta, finish_reason }] });
+          controller.enqueue(new TextEncoder().encode(`data: ${chunk}\n\n`));
+        };
+        const finish = controller => {
+          controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+          controller.close();
+        };
         if (state.searchRequests && body.tools && body.tool_choice !== 'none') {
-          return Response.json({ choices: [{ message: { tool_calls: [{
-            id: 'lookup', type: 'function', function: { name: 'search_deepseek_web', arguments: '{"query":"朱雀投影 海报"}' }
-          }] } }] });
+          return new Response(new ReadableStream({ start(controller) {
+            if (state.searchPreamble) send(controller, { content: state.searchPreamble });
+            send(controller, { tool_calls: [{
+              index: 0, id: 'lookup', type: 'function', function: { name: 'search_deepseek_web', arguments: '{"query":"朱雀投影 海报"}' }
+            }] }, 'tool_calls');
+            finish(controller);
+          } }));
         }
         if (state.mode === 'pending') await new Promise((resolve, reject) => {
           state.finishOptimization = resolve;
           request.signal.addEventListener('abort', () => reject(request.signal.reason), { once: true });
         });
         if (state.mode === 'failure') return new Response('', { status: 503 });
-        return Response.json({ choices: [{ message: { content: state.result, title: state.title } }] });
+        return new Response(new ReadableStream({ start(controller) {
+          if (state.mode === 'live') {
+            state.sendDelta = content => send(controller, { content });
+            state.failStream = () => controller.error(new Error('mock disconnect'));
+            state.finishOptimization = () => {
+              send(controller, { title: state.title }, 'stop');
+              finish(controller);
+            };
+            request.signal.addEventListener('abort', () => controller.error(request.signal.reason), { once: true });
+            return;
+          }
+          send(controller, { content: state.result });
+          send(controller, { title: state.title }, 'stop');
+          finish(controller);
+        } }));
       }
       throw new Error('Unexpected URL: ' + url);
     };
@@ -266,13 +294,13 @@ test('optimizer only saves credentials explicitly and preserves output through u
   await id('input').fill('');
   await id('submit').press('Enter');
   await status('请输入需要优化');
-  assert.equal(await id('output').inputValue(), 'First result');
+  assert.equal(await id('output-content').textContent(), 'First result');
   await id('input').fill('Try again');
   await page.evaluate(() => { uiMock.mode = 'pending'; });
   await id('submit').press('Enter');
   await status('正在优化');
   assert.equal(await focused(page), 'optimizer-cancel');
-  assert.equal(await id('output').inputValue(), 'First result');
+  assert.equal(await id('output-content').textContent(), 'First result');
   await id('copy').click();
   await waitText(page, '#optimizer-copy-status', '已复制');
   assert.deepEqual(await page.evaluate(() => uiMock.copies), ['First result']);
@@ -287,14 +315,14 @@ test('optimizer only saves credentials explicitly and preserves output through u
   await page.evaluate(() => { uiMock.mode = 'failure'; });
   await id('submit').press('Enter');
   await status('暂时不可用');
-  assert.equal(await id('output').inputValue(), 'First result');
+  assert.equal(await id('output-content').textContent(), 'First result');
   assert.deepEqual(await storedHistory(page), firstHistory);
   await page.evaluate(() => { uiMock.mode = 'success'; uiMock.result = 'New result'; uiMock.blockStorage = true; });
   await page.getByRole('button', { name: '保存配置' }).click();
   await waitText(page, '#optimizer-config-status', '不允许保存');
   await id('submit').press('Enter');
   await status('优化完成，但未能保存历史记录');
-  assert.equal(await id('output').inputValue(), 'New result');
+  assert.equal(await id('output-content').textContent(), 'New result');
   assert.deepEqual(await storedHistory(page), firstHistory);
   await page.evaluate(() => { uiMock.blockStorage = false; });
   await page.getByRole('button', { name: '保存配置' }).click();
@@ -310,19 +338,103 @@ test('optimizer only saves credentials explicitly and preserves output through u
   await snapshots(page, 'optimizer-1440');
 });
 
+test('streamed text is visible before completion, keeps the reading position, and saves the exact final result', options, async t => {
+  const { page } = await setup(t, { width: 390, height: 844, touch: true });
+  const id = name => page.locator('#optimizer-' + name);
+  const output = id('output');
+  const content = id('output-content');
+  const phase = text => waitText(page, '#optimizer-output-state', text);
+  const first = '  第一段 😀\n\n<em>原样保留</em>\n' + '可滚动的文本\n'.repeat(30);
+  const next = '第二段\n'.repeat(40);
+  const last = '  最后一段\n\n';
+  const send = text => page.evaluate(value => uiMock.sendDelta(value), text);
+  const atBottom = () => output.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight <= 4);
+
+  await id('settings-toggle').click();
+  await id('key').fill('mock-key');
+  await id('settings-toggle').click();
+  await id('input').fill('请优化原稿');
+  await page.evaluate(() => { uiMock.mode = 'live'; uiMock.title = '最后收到的标题'; });
+  await id('submit').click();
+  await phase('等待输出');
+  await send(first);
+  await phase('实时接收');
+  assert.equal(await content.textContent(), first);
+  const surface = content.locator('.optimizer-response-surface');
+  assert.equal(await surface.getAttribute('aria-busy'), 'true');
+  assert.equal(await content.locator('em').count(), 0);
+  assert.equal(await atBottom(), true);
+  assert.deepEqual(await storedHistory(page), []);
+  await id('copy').click();
+  assert.deepEqual(await page.evaluate(() => uiMock.copies), [first]);
+  await output.evaluate(el => { el.scrollTop = 0; });
+  await id('follow').waitFor();
+  await send(next);
+  await page.waitForFunction(() => document.querySelector('#optimizer-output-content').textContent.includes('第二段'));
+  assert.equal(await content.textContent(), first + next);
+  assert.equal(await output.evaluate(el => el.scrollTop), 0);
+  await id('follow').click();
+  assert.equal(await atBottom(), true);
+  await page.evaluate(value => { uiMock.sendDelta(value); uiMock.finishOptimization(); }, last);
+  await phase('已完成');
+  assert.notEqual(await surface.getAttribute('aria-busy'), 'true');
+  assert.equal(await content.textContent(), first + next + last);
+  assert.equal(await atBottom(), true);
+  assert.deepEqual((await storedHistory(page)).map(({ optimizedPrompt, title }) => ({ optimizedPrompt, title })), [
+    { optimizedPrompt: first + next + last, title: '最后收到的标题' }
+  ]);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+});
+
+test('canceling or disconnecting keeps received text and the previous complete result', options, async t => {
+  const { page } = await setup(t);
+  const id = name => page.locator('#optimizer-' + name);
+  const content = id('output-content');
+  await id('settings-toggle').click();
+  await id('key').fill('mock-key');
+  await id('input').fill('原始提示词');
+  await id('submit').click();
+  await waitText(page, '#optimizer-status', '优化完成');
+  const previous = await storedHistory(page);
+  await page.evaluate(() => { uiMock.mode = 'live'; });
+
+  for (const mode of ['cancel', 'disconnect']) {
+    await id('submit').click();
+    await waitText(page, '#optimizer-output-state', '等待输出');
+    await page.evaluate(() => uiMock.sendDelta('收到但未完成的结果'));
+    await waitText(page, '#optimizer-output-state', '实时接收');
+    if (mode === 'cancel') await id('cancel').click();
+    else await page.evaluate(() => uiMock.failStream());
+    await waitText(page, '#optimizer-status', '未写入历史');
+    assert.equal(await content.textContent(), '收到但未完成的结果');
+    assert.deepEqual(await storedHistory(page), previous);
+    await id('restore-result').click();
+    assert.equal(await content.textContent(), 'First result');
+    await id('restore-result').click();
+    assert.equal(await content.textContent(), '收到但未完成的结果');
+  }
+});
+
 test('the optimizer searches when user prompt optimization needs evidence', options, async t => {
   const { page } = await setup(t);
   const id = name => page.locator('#optimizer-' + name);
-  await page.evaluate(() => {
+  const preamble = '先查证投影术语。\n\n';
+  await page.evaluate(text => {
     window.uiMock.searchRequests = [];
     window.uiMock.title = '投影海报优化';
-  });
+    window.uiMock.searchPreamble = text;
+    window.uiMock.holdSearch = true;
+  }, preamble);
   await page.getByRole('button', { name: 'DeepSeek 配置' }).click();
   await id('key').fill('browser-test-key');
   await id('input').fill('用朱雀投影制作海报，保留 {{主题}}');
   await id('submit').click();
+  await waitText(page, '#optimizer-output-state', '查证术语');
+  assert.equal(await id('output-content').textContent(), preamble);
+  assert.deepEqual(await storedHistory(page), []);
+  await page.evaluate(() => window.uiMock.finishSearch());
   await waitText(page, '#optimizer-status', '已获取网页参考资料');
-  assert.equal(await id('output').inputValue(), 'First result');
+  assert.equal(await id('output-content').textContent(), preamble + 'First result');
   assert.deepEqual(await page.evaluate(() => window.uiMock.searchRequests), [{ query: '朱雀投影 海报', count: 5 }]);
   const records = await storedHistory(page);
   assert.equal(records.length, 1);
@@ -332,7 +444,7 @@ test('the optimizer searches when user prompt optimization needs evidence', opti
   await page.getByRole('radio', { name: '系统提示词' }).click();
   await page.evaluate(() => { window.uiMock.result = 'System result'; });
   await id('submit').click();
-  await page.waitForFunction(() => document.querySelector('#optimizer-output').value === 'System result');
+  await page.waitForFunction(() => document.querySelector('#optimizer-output-content').textContent === 'System result');
   assert.equal(await page.evaluate(() => window.uiMock.searchRequests.length), 1);
 });
 
@@ -387,12 +499,12 @@ test('optimizer loads both editors from history and deletes entries through more
   assert.equal(await focused(page), 'optimizer-input');
   assert.equal(await id('input').inputValue(), originalPrompt);
   assert.equal(await id('input-count').textContent(), `${originalPrompt.length} 字`);
-  assert.equal(await id('output').inputValue(), optimizedPrompt);
+  assert.equal(await id('output-content').textContent(), optimizedPrompt);
   assert.equal(await page.evaluate(() => uiMock.auth.length), 1);
   assert.equal((await storedHistory(page)).length, 1);
   await id('history-undo').click();
   assert.equal(await id('input').inputValue(), '未完成的草稿');
-  assert.equal(await id('output').inputValue(), optimizedPrompt);
+  assert.equal(await id('output-content').textContent(), optimizedPrompt);
   assert.equal(await id('history-undo').isVisible(), false);
 
   await id('input').fill(secondOriginal);
@@ -407,7 +519,7 @@ test('optimizer loads both editors from history and deletes entries through more
   await waitText(page, '#optimizer-status', '优化完成');
   assert.equal(await use(rows.first()).isEnabled(), true);
   await id('clear').click();
-  assert.equal(await id('output').inputValue(), '');
+  assert.equal(await id('output-content').textContent(), '');
   await page.reload();
   assert.deepEqual(await timestamps(), [second.toISOString(), first.toISOString()]);
   assert.equal(await rows.first().locator('.optimizer-history-preview').textContent(), secondOriginal);
@@ -422,7 +534,7 @@ test('optimizer loads both editors from history and deletes entries through more
   await more(rows.last()).press('Enter');
   assert.equal(await remove(rows.last()).isVisible(), true);
   assert.equal(await id('input').inputValue(), '');
-  assert.equal(await id('output').inputValue(), '');
+  assert.equal(await id('output-content').textContent(), '');
   const fitsViewport = () => id('history-body').evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth);
   assert.equal(await fitsViewport(), true);
   await snapshots(page, 'optimizer-history-mobile');
@@ -446,7 +558,7 @@ test('optimizer loads both editors from history and deletes entries through more
   await id('input').fill('保留引文，不要改写受访者的原话。');
   await use(rows.last()).press('Enter');
   assert.equal(await id('input').inputValue(), originalPrompt);
-  assert.equal(await id('output').inputValue(), optimizedPrompt);
+  assert.equal(await id('output-content').textContent(), optimizedPrompt);
   assert.equal(await id('copy').isEnabled(), true);
   assert.equal(await focused(page), 'optimizer-input');
   assert.equal(await use(rows.last()).getAttribute('aria-current'), 'true');
@@ -462,12 +574,12 @@ test('optimizer loads both editors from history and deletes entries through more
   await snapshots(page, 'optimizer-history-desktop');
   await use(rows.first()).click();
   assert.equal(await id('input').inputValue(), secondOriginal);
-  assert.equal(await id('output').inputValue(), secondResult);
+  assert.equal(await id('output-content').textContent(), secondResult);
   assert.equal(await use(rows.first()).getAttribute('aria-current'), 'true');
   assert.equal(await use(rows.last()).getAttribute('aria-current'), null);
   await id('history-undo').click();
   assert.equal(await id('input').inputValue(), originalPrompt);
-  assert.equal(await id('output').inputValue(), optimizedPrompt);
+  assert.equal(await id('output-content').textContent(), optimizedPrompt);
   assert.equal(await use(rows.last()).getAttribute('aria-current'), 'true');
   await more(rows.first()).click();
   await more(rows.last()).click();
@@ -485,7 +597,7 @@ test('optimizer loads both editors from history and deletes entries through more
   await remove(rows.last()).click();
   assert.deepEqual(await timestamps(), [second.toISOString()]);
   assert.equal(await more(rows.first()).evaluate(el => el === document.activeElement), true);
-  assert.equal(await id('output').inputValue(), optimizedPrompt);
+  assert.equal(await id('output-content').textContent(), optimizedPrompt);
   await page.reload();
   assert.deepEqual(await timestamps(), [second.toISOString()]);
   await more(rows.first()).click();
@@ -571,7 +683,7 @@ test('clearing history requires confirmation and preserves config and the editor
   assert.deepEqual(await storedHistory(page), []);
   assert.deepEqual(await storedConfig(page), config);
   assert.equal(await id('input').inputValue(), '第二条');
-  assert.equal(await id('output').inputValue(), '第二个结果');
+  assert.equal(await id('output-content').textContent(), '第二个结果');
   await page.reload();
   assert.equal(await rows.count(), 0);
   assert.equal(await id('key').inputValue(), 'mock-key');

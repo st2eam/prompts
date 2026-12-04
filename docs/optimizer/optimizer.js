@@ -56,11 +56,65 @@
     });
   }
 
-  async function requestCompletion({ apiKey, model, signal }, messages, options) {
+  async function* readEventData(body, signal) {
+    if (!body) throw new Error('接口未返回流式响应。');
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    const newline = /\r\n|[\r\n]/g;
+    let buffer = '';
+    let data = [];
+    let ended = false;
+    try {
+      while (!ended) {
+        signal.throwIfAborted();
+        let chunk;
+        try { chunk = await reader.read(); }
+        catch {
+          signal.throwIfAborted();
+          throw new Error('连接中断，未收到完整结果。');
+        }
+        signal.throwIfAborted();
+        ended = chunk.done;
+        buffer += ended ? decoder.decode() + '\n\n' : decoder.decode(chunk.value, { stream: true });
+        newline.lastIndex = 0;
+        let start = 0;
+        for (let match; (match = newline.exec(buffer));) {
+          // A CR at the chunk boundary may be the first half of CRLF.
+          if (!ended && match[0] === '\r' && newline.lastIndex === buffer.length) break;
+          const line = buffer.slice(start, match.index);
+          start = newline.lastIndex;
+          if (line === '') {
+            if (data.length) yield data.join('\n');
+            data = [];
+          } else if (line.startsWith('data:')) {
+            data.push(line.slice(5).replace(/^ /, ''));
+          }
+        }
+        buffer = buffer.slice(start);
+      }
+    } finally {
+      if (!ended) void reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  }
+
+  function appendToolCalls(calls, fragments) {
+    for (const fragment of Array.isArray(fragments) ? fragments : []) {
+      const index = fragment?.index;
+      if (!Number.isInteger(index) || index < 0) throw new Error('接口返回的工具调用格式异常。');
+      if (!calls.has(index)) calls.set(index, { id: '', type: 'function', function: { name: '', arguments: '' } });
+      const call = calls.get(index);
+      if (typeof fragment.id === 'string') call.id = fragment.id;
+      if (typeof fragment.function?.name === 'string') call.function.name += fragment.function.name;
+      if (typeof fragment.function?.arguments === 'string') call.function.arguments += fragment.function.arguments;
+    }
+  }
+
+  async function requestCompletion({ apiKey, model, signal, onDelta }, messages, options) {
     let response;
     try {
       response = await postDeepSeek(ENDPOINT, apiKey, signal, {
-        model, messages, stream: false, thinking: { type: 'disabled' }, ...options
+        model, messages, stream: true, thinking: { type: 'disabled' }, ...options
       });
     } catch (error) {
       if (signal.aborted) throw error;
@@ -68,15 +122,42 @@
     }
     // Never echo provider error bodies: they may contain submitted credentials or input.
     if (!response.ok) throw new Error(httpError(response.status));
-    let data;
-    try { data = await response.json(); }
-    catch (error) {
-      if (signal.aborted) throw error;
-      throw new Error('接口返回格式异常，请稍后重试。');
+    let content = '';
+    let title = '';
+    let finishReason;
+    let done = false;
+    let refused = false;
+    const calls = new Map();
+    for await (const event of readEventData(response.body, signal)) {
+      signal.throwIfAborted();
+      if (event.trim() === '[DONE]') { done = true; break; }
+      let chunk;
+      try { chunk = JSON.parse(event); }
+      catch { throw new Error('接口返回格式异常，请稍后重试。'); }
+      if (chunk?.error || !Array.isArray(chunk?.choices)) throw new Error('接口返回格式异常，请稍后重试。');
+      const choice = chunk.choices.find(item => (item?.index ?? 0) === 0);
+      const delta = choice?.delta;
+      if (typeof delta?.content === 'string' && delta.content !== '') {
+        content += delta.content;
+        onDelta?.(delta.content);
+      }
+      if (typeof delta?.refusal === 'string' && delta.refusal !== '') {
+        refused = true;
+        onDelta?.(delta.refusal);
+      }
+      appendToolCalls(calls, delta?.tool_calls);
+      title = readCompletionTitle(delta) || title;
+      finishReason = choice?.finish_reason ?? finishReason;
     }
-    const choice = data?.choices?.[0];
-    if (choice?.finish_reason === 'length') throw new Error('优化结果被截断，请缩短 Prompt 后重试。');
-    return choice?.message;
+    if (!done || !finishReason) throw new Error('连接中断，未收到完整结果。');
+    if (finishReason === 'length') throw new Error('优化结果被截断，请缩短 Prompt 后重试。');
+    if (refused || finishReason === 'content_filter') throw new Error('模型未能完成这次优化。');
+    if (finishReason !== 'stop' && finishReason !== 'tool_calls') throw new Error('生成提前停止，请稍后重试。');
+    const tool_calls = Array.from(calls.keys()).sort((a, b) => a - b).map(index => calls.get(index));
+    if ((finishReason === 'tool_calls') !== Boolean(tool_calls.length) || tool_calls.some(call => !call.id || !call.function.name)) {
+      throw new Error('接口返回的工具调用格式异常。');
+    }
+    return { content, title, tool_calls };
   }
 
   function readCompletionTitle(message) {
@@ -121,8 +202,8 @@
     }
   }
 
-  async function requestOptimization({ apiKey, model, messages, signal, webSearch = false }) {
-    const config = { apiKey, model, signal };
+  async function requestOptimization({ apiKey, model, messages, signal, webSearch = false, onDelta, onSearch }) {
+    const config = { apiKey, model, signal, onDelta };
     const tools = webSearch ? [SEARCH_TOOL] : undefined;
     const titleOption = { enabled: true };
     if (webSearch) {
@@ -130,10 +211,13 @@
       messages = [{ ...system, content: system.content + '\n' + SEARCH_RULES }, ...rest];
     }
     let message = await requestCompletion(config, messages, { tools, title: titleOption });
-    let title = readCompletionTitle(message);
+    let title = message.title;
     let searchStatus = null;
-    const calls = message?.tool_calls;
-    if (webSearch && Array.isArray(calls) && calls.length) {
+    const calls = message.tool_calls;
+    const content = message.content;
+    if (calls.length) {
+      if (!webSearch) throw new Error('接口返回了未启用的工具调用。');
+      onSearch?.(true);
       const searches = new Map();
       const results = await Promise.all(calls.map(async call => {
         const query = readSearchQuery(call);
@@ -145,18 +229,18 @@
       }));
       searchStatus = results.some(result => result.sources) ? 'available' : 'unavailable';
       signal.throwIfAborted();
+      onSearch?.(false);
       message = await requestCompletion(config, [
         ...messages,
-        { role: 'assistant', content: message.content ?? null, tool_calls: calls },
+        { role: 'assistant', content: content || null, tool_calls: calls },
         ...results.map((result, index) => ({
           role: 'tool', tool_call_id: calls[index].id, content: JSON.stringify(result)
         }))
       ], { tools, tool_choice: 'none', title: title ? undefined : titleOption });
-      title ||= readCompletionTitle(message);
+      title ||= message.title;
     }
-    const content = message?.content;
-    if (typeof content !== 'string' || !content.trim()) throw new Error('接口未返回优化结果，请检查模型配置后重试。');
-    return { content, searchStatus, title };
+    if (message.tool_calls.length || !message.content.trim()) throw new Error('接口未返回优化结果，请检查模型配置后重试。');
+    return { content: calls.length ? content + message.content : content, searchStatus, title };
   }
 
   // Small explicit interface for deterministic request/template verification.
@@ -178,6 +262,19 @@
   let hasSkippedHistory = false;
   let appliedHistoryKey = null;
   let historyUndo = null;
+  let resultText = '';
+  let lastCompleteResult = '';
+  let partialResult = '';
+  const resultStates = {
+    idle: ['待优化', '开始优化后，结果会在这里逐段出现。'],
+    waiting: ['等待输出', '正在等待 DeepSeek 返回第一段内容…'],
+    searching: ['查证术语', '正在搜索网页，查证后会继续生成…'],
+    streaming: ['实时接收', '正在接收优化结果…'],
+    complete: ['已完成', ''],
+    partial: ['未完成', ''],
+    previous: ['上次结果', ''],
+    error: ['未完成', '本次没有收到内容，可重新开始优化。']
+  };
 
   const settingsToggle = $('settings-toggle');
   const settingsPanel = $('settings-panel');
@@ -198,6 +295,14 @@
   const keyToggle = $('key-toggle');
   const copyButton = $('copy');
   const copyLabel = $('copy-label');
+  const output = $('output');
+  const outputContent = $('output-content');
+  const renderBeUI = window.PromptFieldResponse?.mount(outputContent);
+  const outputState = $('output-state');
+  const outputPlaceholder = $('output-placeholder');
+  const outputNote = $('output-note');
+  const followButton = $('follow');
+  const restoreResultButton = $('restore-result');
 
   function status(element, message, error = false) {
     element.textContent = message;
@@ -220,7 +325,7 @@
   }
 
   function updateClearAvailability() {
-    $('clear').disabled = isBusy || (!$('input').value && !$('output').value);
+    $('clear').disabled = isBusy || (!$('input').value && !resultText);
   }
 
   function updateInputMeta() {
@@ -351,14 +456,77 @@
     renderTemplates();
   }
 
-  function setResult(value) {
-    $('output').value = value;
-    $('output').tabIndex = value ? 0 : -1;
-    copyButton.disabled = !value;
-    updateClearAvailability();
-    resetCopyFeedback();
-    status($('copy-status'), '');
+  function atOutputEnd() {
+    return output.scrollHeight - output.clientHeight - output.scrollTop <= 4;
   }
+
+  function updateFollowButton() {
+    const atEnd = atOutputEnd();
+    if (atEnd && document.activeElement === followButton) output.focus({ preventScroll: true });
+    followButton.hidden = !resultText || atEnd;
+  }
+
+  function renderResult(value, state, scroll = 'top') {
+    const changed = resultText !== value;
+    const stateChanged = outputState.dataset.state !== state;
+    const follow = scroll === 'end' || (scroll === 'follow' && atOutputEnd());
+    const receiving = state === 'waiting' || state === 'streaming' || state === 'searching';
+    resultText = value;
+    if (renderBeUI && (changed || stateChanged)) {
+      const failed = state === 'error' || state === 'partial';
+      renderBeUI(value, receiving ? 'streaming' : failed ? 'error' : 'complete');
+    } else if (!renderBeUI) {
+      if (changed) outputContent.textContent = value;
+      if (stateChanged) outputContent.setAttribute('aria-busy', String(receiving));
+    }
+    if (changed) {
+      resetCopyFeedback();
+      status($('copy-status'), '');
+    }
+    if (stateChanged) {
+      const [label, placeholder] = resultStates[state];
+      outputState.dataset.state = state;
+      outputState.textContent = label;
+      outputPlaceholder.textContent = placeholder;
+    }
+    const showingPrevious = Boolean(value) && (state === 'waiting' || (state === 'searching' && !activeRequest?.text));
+    const note = state === 'partial' ? '本次收到的内容未保存到历史。' : showingPrevious ? '当前显示上一次的完整结果。' : '';
+    if (outputNote.textContent !== note) outputNote.textContent = note;
+    outputNote.hidden = !note;
+    outputContent.hidden = !value;
+    outputPlaceholder.hidden = Boolean(value);
+    output.tabIndex = value ? 0 : -1;
+    copyButton.disabled = !value;
+    restoreResultButton.hidden = !partialResult || !lastCompleteResult || (state !== 'partial' && state !== 'previous');
+    restoreResultButton.textContent = state === 'previous' ? '查看未完成结果' : '查看上次结果';
+    if (follow) output.scrollTop = output.scrollHeight;
+    else if (scroll === 'top') output.scrollTop = 0;
+    updateFollowButton();
+    updateClearAvailability();
+  }
+
+  function setResult(value, scroll) {
+    lastCompleteResult = value;
+    partialResult = '';
+    renderResult(value, value ? 'complete' : 'idle', scroll);
+  }
+
+  function renderActiveResult(request) {
+    const scroll = request.paintedText ? 'follow' : request.text ? 'end' : 'keep';
+    renderResult(request.text || lastCompleteResult, request.phase, scroll);
+    request.paintedText ||= Boolean(request.text);
+  }
+
+  output.addEventListener('scroll', updateFollowButton);
+  followButton.addEventListener('click', () => {
+    output.focus({ preventScroll: true });
+    output.scrollTop = output.scrollHeight;
+    updateFollowButton();
+  });
+  restoreResultButton.addEventListener('click', () => {
+    const showPartial = outputState.dataset.state === 'previous';
+    renderResult(showPartial ? partialResult : lastCompleteResult, showPartial ? 'partial' : 'previous');
+  });
 
   function busy(value) {
     isBusy = Boolean(value);
@@ -373,7 +541,7 @@
     $('config').querySelector('[type="submit"]').disabled = isBusy;
     $('cancel').hidden = !isBusy;
     if (isBusy && focused === $('submit')) $('cancel').focus();
-    if (!isBusy && focused === $('cancel')) $('submit').focus();
+    if (!isBusy && focused === $('cancel')) $('submit').focus({ preventScroll: true });
   }
 
   function saveConfig() {
@@ -455,10 +623,12 @@
 
   function applyHistory(row) {
     const input = $('input');
-    const output = $('output');
     const { originalPrompt, optimizedPrompt } = historyRecords.get(row);
-    if (input.value !== originalPrompt || output.value !== optimizedPrompt) {
-      historyUndo = input.value || output.value ? { input: input.value, output: output.value, key: appliedHistoryKey } : null;
+    if (input.value !== originalPrompt || resultText !== optimizedPrompt || partialResult) {
+      historyUndo = input.value || resultText ? {
+        input: input.value, resultText, lastCompleteResult, partialResult,
+        state: outputState.dataset.state, key: appliedHistoryKey
+      } : null;
       historyUndoButton.hidden = !historyUndo;
     }
     setHistoryInput(originalPrompt, row.dataset.historyKey);
@@ -596,7 +766,9 @@
   historyUndoButton.addEventListener('click', () => {
     if (!historyUndo || isBusy) return;
     setHistoryInput(historyUndo.input, historyUndo.key);
-    setResult(historyUndo.output);
+    lastCompleteResult = historyUndo.lastCompleteResult;
+    partialResult = historyUndo.partialResult;
+    renderResult(historyUndo.resultText, historyUndo.state);
     clearHistoryUndo();
     status($('status'), '已恢复之前的内容。');
     $('input').focus();
@@ -741,12 +913,26 @@
     request.controller.abort();
   }
   $('cancel').addEventListener('click', () => abortRequest(activeRequest, 'cancel'));
+  function selectResult() {
+    output.focus();
+    const range = document.createRange();
+    range.selectNodeContents(outputContent);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
   copyButton.addEventListener('click', async () => {
+    const copiedText = resultText;
     try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText($('output').value);
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(copiedText);
       else {
-        $('output').focus(); $('output').select();
+        selectResult();
         if (!document.execCommand('copy')) throw new Error();
+      }
+      if (copiedText !== resultText) {
+        status($('copy-status'), '已复制点击时收到的内容。');
+        return;
       }
       copyButton.classList.add('is-copied');
       copyButton.querySelector('.ds-copy-icon').toggleAttribute('hidden', true);
@@ -756,7 +942,7 @@
       copyFeedbackTimer = setTimeout(resetCopyFeedback, 2000);
       status($('copy-status'), '已复制结果。');
     } catch {
-      $('output').focus(); $('output').select();
+      selectResult();
       status($('copy-status'), '已选中结果，请手动复制。', true);
     }
   });
@@ -778,17 +964,38 @@
     setKeyInvalid(false);
     const model = $('model').value.trim() || DEFAULT_MODEL;
     const template = templates.find(item => item.id === currentTemplateId);
-    const request = { controller: new AbortController(), reason: null };
+    const request = { controller: new AbortController(), reason: null, text: '', phase: 'waiting', paintedText: false };
     activeRequest = request;
     const timer = setTimeout(() => abortRequest(request, 'timeout'), 120000);
+    let frame = null;
+    partialResult = '';
     busy(true);
+    renderActiveResult(request);
     status($('status'), '正在优化…');
+    if (window.matchMedia('(max-width: 640px)').matches) $('result-card').scrollIntoView({ block: 'nearest' });
     try {
       const { content, searchStatus, title } = await requestOptimization({ apiKey, model,
         messages: buildMessages(template, originalPrompt), signal: request.controller.signal,
-        webSearch: template.mode === 'user' });
-      if (request.controller.signal.aborted) throw new Error();
-      setResult(content);
+        webSearch: template.mode === 'user',
+        onDelta(delta) {
+          request.text += delta;
+          if (request.phase !== 'streaming') {
+            request.phase = 'streaming';
+            status($('status'), '正在接收优化结果…');
+          }
+          if (frame === null) frame = requestAnimationFrame(() => {
+            frame = null;
+            renderActiveResult(request);
+          });
+        },
+        onSearch(searching) {
+          request.phase = searching ? 'searching' : request.text ? 'streaming' : 'waiting';
+          renderActiveResult(request);
+          status($('status'), searching ? '正在查证术语…' : '查证结束，正在继续优化…');
+        }
+      });
+      request.controller.signal.throwIfAborted();
+      setResult(content, request.paintedText ? 'follow' : 'end');
       markAppliedHistory(null);
       const saved = saveHistory(originalPrompt, content, title);
       const completion = saved ? '优化完成。' : '优化完成，但未能保存历史记录。';
@@ -796,9 +1003,14 @@
       status($('status'), completion + (searchNote[searchStatus] ?? ''), !saved);
     } catch (error) {
       const message = request.reason === 'cancel' ? '请求已取消。' : request.reason === 'timeout' ? '请求超过 120 秒，请稍后重试或缩短提示词。' : error.message || '优化失败，请重试。';
+      partialResult = request.text;
+      if (partialResult) markAppliedHistory(null);
+      renderResult(partialResult || lastCompleteResult, partialResult ? 'partial' : lastCompleteResult ? 'previous' : 'error',
+        request.paintedText ? 'follow' : partialResult ? 'end' : 'keep');
       // Never repeat the submitted key in a status message.
-      status($('status'), message.split(apiKey).join('[已隐藏]'), request.reason !== 'cancel');
+      status($('status'), message.split(apiKey).join('[已隐藏]') + (partialResult ? '已保留收到的内容，未写入历史。' : ''), request.reason !== 'cancel');
     } finally {
+      if (frame !== null) cancelAnimationFrame(frame);
       clearTimeout(timer); activeRequest = null; busy(false);
     }
   });

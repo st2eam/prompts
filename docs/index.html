@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
   <script src="./optimizer/templates.js" defer></script>
+  <script src="./optimizer/beui-response.js" defer></script>
   <script src="./optimizer/optimizer.js" defer></script>
 </head>
 <body>
@@ -126,7 +127,6 @@
               <div class="optimizer-editor-footer">
                 <div class="optimizer-actions">
                   <button class="button button-primary" id="optimizer-submit" type="submit">开始优化</button>
-                  <button class="button button-secondary" id="optimizer-cancel" type="button" hidden>取消请求</button>
                   <button class="button button-secondary" id="optimizer-clear" type="button" disabled>清空内容</button>
                 </div>
                 <div class="optimizer-input-feedback">
@@ -137,16 +137,24 @@
             </div>
             <div class="optimizer-editor optimizer-result" id="optimizer-result-card">
               <div class="optimizer-editor-head">
-                <label for="optimizer-output">优化结果</label>
+                <h2 id="optimizer-output-label">优化结果</h2>
+                <span id="optimizer-output-state" class="optimizer-output-state" data-state="idle">待优化</span>
               </div>
-              <textarea id="optimizer-output" readonly spellcheck="false"></textarea>
-              <div class="optimizer-editor-footer">
+              <div id="optimizer-output" class="optimizer-output" role="region" aria-labelledby="optimizer-output-label" aria-describedby="optimizer-output-state" tabindex="-1">
+                <p id="optimizer-output-placeholder" class="optimizer-output-placeholder">开始优化后，结果会在这里逐段出现。</p>
+                <div id="optimizer-output-content" class="optimizer-response-text" hidden></div>
+              </div>
+              <div class="optimizer-editor-footer optimizer-result-footer">
                 <button class="button button-secondary" id="optimizer-copy" type="button" aria-label="复制结果" disabled>
                   <svg class="ui-icon ds-copy-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   <svg class="ui-icon ds-check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg>
                   <span id="optimizer-copy-label">复制结果</span>
                 </button>
+                <button class="button button-secondary" id="optimizer-cancel" type="button" hidden>取消请求</button>
+                <button class="button button-secondary optimizer-output-link" id="optimizer-follow" type="button" hidden>跳到最新</button>
+                <button class="button button-secondary optimizer-output-link" id="optimizer-restore-result" type="button" hidden>查看上次结果</button>
                 <p id="optimizer-copy-status" class="optimizer-status" role="status" aria-atomic="true"></p>
+                <p id="optimizer-output-note" class="optimizer-output-note" hidden></p>
               </div>
             </div>
           </div>

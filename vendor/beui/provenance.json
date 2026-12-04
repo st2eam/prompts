@@ -1,0 +1,18 @@
+{
+  "streaming-response": {
+    "url": "https://beui.dev/r/streaming-response.json",
+    "sha256": "bf78b9a5cf9bd0095ff13a8ed8f412ae12a721402550983ea3c2576caa1cf346",
+    "files": "The 21 decoded files are stored unmodified at their registry paths under components/ and lib/."
+  },
+  "theme": {
+    "url": "https://beui.dev/r/theme.json",
+    "sha256": "0c55f1de144374978568c7813beb5477b81287398628d724d3d5b2ba91449933",
+    "file": "theme.json",
+    "usage": "The optimizer styles the plain-text response with site CSS. The registry theme is retained for reference."
+  },
+  "license": {
+    "url": "https://raw.githubusercontent.com/starc007/ui-components/149769ae7986dd06626c93dc0bc928492576028b/LICENSE",
+    "sha256": "9e27b491d5691a1bd95708e79de23beb2962f33fe6c1ee31ab639f43009a0b20",
+    "file": "LICENSE"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "static-response-build",
+  "private": true,
+  "scripts": {
+    "build:beui": "node scripts/build-beui-response.mjs"
+  },
+  "devDependencies": {
+    "@floating-ui/dom": "1.8.0",
+    "clsx": "2.1.1",
+    "esbuild": "0.28.2",
+    "lucide-react": "1.29.0",
+    "motion": "12.43.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "tailwind-merge": "3.6.0"
+  }
+}
