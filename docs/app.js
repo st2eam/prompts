@@ -26,6 +26,8 @@ const prompts = [
   {
     id: 'photo-isometric-diptych-poster', skillId: 'photo-isometric-diptych-poster', name: '照片等距双联海报', en: 'PHOTO / ISOMETRIC / DIPTYCH', category: 'image', categoryLabel: '图像生成',
     description: '上半部保留真实照片，下半部将主体提炼为来源色彩的极简等距微缩插画。', input: '需附图 · 每张照片独立输出',
+    image: 'photo-isometric-diptych-poster.jpg', imageAlt: '波特兰角灯塔实景与岩岸上的等距灯塔微缩模型',
+    imageCredit: { author: 'Stefan Hillebrand（Rapidfire）', url: 'https://commons.wikimedia.org/wiki/File:Portland-Head-Lighthouse.jpg', license: '3.0' },
     tone: 'cream', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/photo-isometric-diptych-poster/SKILL.md',
     skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-isometric-diptych-poster/SKILL.md'
   },
@@ -45,6 +47,7 @@ const prompts = [
   {
     id: 'photo-watercolor-diptych-poster', skillId: 'photo-watercolor-diptych-poster', name: '城市风景淡彩水彩双联海报', en: 'CITY / LANDSCAPE / WATERCOLOR', category: 'image', categoryLabel: '图像生成',
     description: '保留上半部真实城市或风景原片，下半部提炼为居中的淡彩水彩插画。', input: '需附图 · 城市或风景照片',
+    image: 'photo-watercolor-diptych-poster.jpg', imageAlt: '红色圆顶建筑、秋树和林荫道路的实景与淡彩水彩插画',
     tone: 'sage', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/photo-watercolor-diptych-poster/SKILL.md',
     skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-watercolor-diptych-poster/SKILL.md'
   },
@@ -67,6 +70,13 @@ const prompts = [
     image: 'photo-minimal-geometric-diptych.jpg', imageAlt: '紫发角色与蓝色水涡的上下双联海报，下半幅为几何抽象',
     tone: 'sage', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/photo-minimal-geometric-diptych/SKILL.md',
     skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-minimal-geometric-diptych/SKILL.md'
+  },
+  {
+    id: 'photo-symbol-diptych-poster', skillId: 'photo-symbol-diptych-poster', name: '照片抽象标识双联海报', en: 'PHOTO / SYMBOL / DIPTYCH', category: 'image', categoryLabel: '图像生成',
+    description: '上半部保留真实摄影，下半部将同一主体提炼为带印刷肌理的抽象 Logo。', input: '需附图 · 单张照片',
+    image: 'photo-symbol-diptych-poster.jpg', imageAlt: '上半幅是秋叶与圆角立柱的照片，下半幅是暖白纸面上的枫叶抽象标识',
+    tone: 'blue', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/photo-symbol-diptych-poster/SKILL.md',
+    skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-symbol-diptych-poster/SKILL.md'
   },
   {
     id: 'new-project', skillId: 'new-project', name: 'AI 原生前端项目', en: 'ENGINEERING / FRONTEND / PROJECT', category: 'engineering', categoryLabel: '项目开发',
@@ -263,6 +273,16 @@ function openDetail(prompt, trigger, manual = false) {
   example.hidden = !prompt.image;
   exampleImage.removeAttribute('src');
   exampleImage.alt = prompt.imageAlt || prompt.name + '完整示例';
+  const credit = prompt.imageCredit;
+  $('dialog-image-credit').hidden = !credit;
+  if (credit) {
+    const original = $('dialog-image-original');
+    original.textContent = credit.author;
+    original.href = credit.url;
+    const license = $('dialog-image-license');
+    license.textContent = 'CC BY-SA ' + credit.license;
+    license.href = 'https://creativecommons.org/licenses/by-sa/' + credit.license + '/';
+  }
   dialogPrompt.value = '';
   $('dialog-reader').hidden = true;
   dialogRetry.hidden = true;

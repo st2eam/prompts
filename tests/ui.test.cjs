@@ -133,16 +133,17 @@ const card = (page, skill, action) => page.locator(`[data-id="${skill}"][data-ac
 
 test('catalog layout, search, active filters and empty-state recovery', options, async t => {
   const { page } = await setup(t, { width: 390, height: 844, touch: true });
-  await waitText(page, '#collection-count', '13 条技能');
+  await waitText(page, '#collection-count', '14 条技能');
   assert.equal(await page.evaluate(() => {
     const el = document.querySelector('#collection');
     return document.querySelector('main').firstElementChild.id === 'optimizer' && el.contains(document.querySelector('#skill-search')) && el.contains(document.querySelector('#prompt-grid'));
   }), true);
   const skillOrder = await page.locator('#prompt-grid [data-action="copy"]').evaluateAll(buttons => buttons.map(button => button.dataset.id));
   assert.deepEqual(skillOrder, [
-    'photo', 'distill', 'gathered', 'print-diptych-poster', 'photo-impressionist-impasto-diptych', 'photo-editorial-paper-diptych',
-    'xxd-panel-066', 'black-white-crayon-infographics', 'photo-minimal-geometric-diptych',
-    'photo-isometric-diptych-poster', 'photo-watercolor-diptych-poster', 'new-project', 'wechat-mini-program'
+    'photo', 'distill', 'gathered', 'print-diptych-poster', 'photo-isometric-diptych-poster',
+    'photo-impressionist-impasto-diptych', 'photo-editorial-paper-diptych', 'photo-watercolor-diptych-poster',
+    'xxd-panel-066', 'black-white-crayon-infographics', 'photo-minimal-geometric-diptych', 'photo-symbol-diptych-poster',
+    'new-project', 'wechat-mini-program'
   ]);
   for (const [width, columns] of [[320, 1], [390, 1], [640, 1], [641, 2], [900, 2], [901, 2], [1099, 2], [1100, 3], [1440, 3]]) {
     await page.setViewportSize({ width, height: 844 });
@@ -167,13 +168,37 @@ test('catalog layout, search, active filters and empty-state recovery', options,
   assert.equal(await page.getByRole('button', { name: '图像生成' }).getAttribute('aria-pressed'), 'true');
   await waitText(page, '#collection-count', '0 条技能');
   await page.getByRole('button', { name: '重置搜索' }).tap();
-  await waitText(page, '#collection-count', '13 条技能');
+  await waitText(page, '#collection-count', '14 条技能');
   assert.equal(await focused(page), 'skill-search');
   assert.equal(await search.inputValue(), '');
   assert.equal(await page.getByRole('button', { name: '全部', exact: true }).getAttribute('aria-pressed'), 'true');
   await search.fill('水彩');
-  assert.equal(await page.locator('#prompt-grid img').count(), 0);
   assert.equal(await page.locator('#search-clear').evaluate(el => el.getBoundingClientRect().width), 44);
+  for (const [query, id, author, license] of [
+    ['照片等距', 'photo-isometric-diptych-poster', 'Stefan Hillebrand（Rapidfire）', '3.0'],
+    ['水彩', 'photo-watercolor-diptych-poster'],
+    ['照片抽象标识', 'photo-symbol-diptych-poster']
+  ]) {
+    await search.fill(query);
+    const cover = page.locator('#prompt-grid img');
+    await cover.scrollIntoViewIfNeeded();
+    const imagePath = './images/' + id + '.jpg';
+    assert.equal(await cover.getAttribute('src'), imagePath);
+    await cover.evaluate(image => image.decode());
+    await card(page, id, 'view').click();
+    await page.getByText('查看示例', { exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#dialog-image').naturalWidth > 0);
+    assert.equal(await page.locator('#dialog-image').getAttribute('src'), imagePath);
+    const credit = page.locator('#dialog-image-credit');
+    if (author) {
+      assert.equal(await credit.isVisible(), true);
+      assert.equal(await page.locator('#dialog-image-original').textContent(), author);
+      assert.equal(await page.locator('#dialog-image-license').getAttribute('href'), 'https://creativecommons.org/licenses/by-sa/' + license + '/');
+    } else {
+      assert.equal(await credit.isHidden(), true);
+    }
+    await page.keyboard.press('Escape');
+  }
 });
 
 test('original source, exact clipboard text, lazy example, failure and focus recovery', options, async t => {

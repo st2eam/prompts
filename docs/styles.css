@@ -312,6 +312,7 @@ code { font-family: var(--mono); }
   background: var(--paper);
 }
 .dialog-example img:not([src]) { display: none; }
+.dialog-image-credit { margin: var(--space-1) 0; font-size: .8125rem; }
 .dialog-id {
   display: flex;
   align-items: center;
