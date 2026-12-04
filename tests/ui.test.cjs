@@ -419,8 +419,10 @@ test('the optimizer searches when user prompt optimization needs evidence', opti
   const { page } = await setup(t);
   const id = name => page.locator('#optimizer-' + name);
   const preamble = '先查证投影术语。\n\n';
+  const final = '使用朱雀投影规范制作 {{主题}} 海报。';
   await page.evaluate(text => {
     window.uiMock.searchRequests = [];
+    window.uiMock.mode = 'live';
     window.uiMock.title = '投影海报优化';
     window.uiMock.searchPreamble = text;
     window.uiMock.holdSearch = true;
@@ -430,22 +432,45 @@ test('the optimizer searches when user prompt optimization needs evidence', opti
   await id('input').fill('用朱雀投影制作海报，保留 {{主题}}');
   await id('submit').click();
   await waitText(page, '#optimizer-output-state', '查证术语');
-  assert.equal(await id('output-content').textContent(), preamble);
+  assert.equal(await id('output-content').textContent(), '');
+  assert.equal(await id('copy').isDisabled(), true);
   assert.deepEqual(await storedHistory(page), []);
   await page.evaluate(() => window.uiMock.finishSearch());
+  await page.waitForFunction(() => typeof window.uiMock.sendDelta === 'function');
+  await page.evaluate(text => window.uiMock.sendDelta(text), final);
+  await waitText(page, '#optimizer-output-state', '实时接收');
+  assert.equal(await id('output-content').textContent(), final);
+  assert.deepEqual(await storedHistory(page), []);
+  await page.evaluate(() => window.uiMock.finishOptimization());
   await waitText(page, '#optimizer-status', '已获取网页参考资料');
-  assert.equal(await id('output-content').textContent(), preamble + 'First result');
+  assert.equal(await id('output-content').textContent(), final);
+  await id('copy').click();
+  await waitText(page, '#optimizer-copy-status', '已复制结果');
+  assert.deepEqual(await page.evaluate(() => window.uiMock.copies), [final]);
   assert.deepEqual(await page.evaluate(() => window.uiMock.searchRequests), [{ query: '朱雀投影 海报', count: 5 }]);
   const records = await storedHistory(page);
   assert.equal(records.length, 1);
   assert.equal(records[0].title, '投影海报优化');
+  assert.equal(records[0].optimizedPrompt, final);
   assert.equal(await id('history-list').locator('.optimizer-history-preview').textContent(), '投影海报优化');
 
   await page.getByRole('radio', { name: '系统提示词' }).click();
-  await page.evaluate(() => { window.uiMock.result = 'System result'; });
+  await page.evaluate(() => {
+    window.uiMock.mode = 'success';
+    window.uiMock.result = 'System result';
+    window.uiMock.title = '系统提示词优化';
+  });
   await id('submit').click();
-  await page.waitForFunction(() => document.querySelector('#optimizer-output-content').textContent === 'System result');
+  await waitText(page, '#optimizer-status', '优化完成');
+  assert.equal(await id('output-content').textContent(), 'System result');
   assert.equal(await page.evaluate(() => window.uiMock.searchRequests.length), 1);
+
+  await page.reload();
+  await id('history-list').getByRole('button', { name: /^载入记录.*投影海报优化/ }).click();
+  assert.equal(await id('output-content').textContent(), final);
+  await id('copy').click();
+  await waitText(page, '#optimizer-copy-status', '已复制结果');
+  assert.deepEqual(await page.evaluate(() => window.uiMock.copies), [final]);
 });
 
 test('optimizer loads both editors from history and deletes entries through more actions', options, async t => {

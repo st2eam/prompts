@@ -240,7 +240,7 @@
       title ||= message.title;
     }
     if (message.tool_calls.length || !message.content.trim()) throw new Error('接口未返回优化结果，请检查模型配置后重试。');
-    return { content: calls.length ? content + message.content : content, searchStatus, title };
+    return { content: message.content, searchStatus, title };
   }
 
   // Small explicit interface for deterministic request/template verification.
@@ -989,7 +989,12 @@
           });
         },
         onSearch(searching) {
-          request.phase = searching ? 'searching' : request.text ? 'streaming' : 'waiting';
+          if (searching) {
+            // Pre-tool narration stays in the provider transcript, not the result.
+            request.text = '';
+            request.paintedText = false;
+          }
+          request.phase = searching ? 'searching' : 'waiting';
           renderActiveResult(request);
           status($('status'), searching ? '正在查证术语…' : '查证结束，正在继续优化…');
         }

@@ -180,7 +180,7 @@ test('searches only the model query and submits sources as tool evidence', async
   });
   const result = await optimizeUserPrompt(h);
   assert.deepEqual(urls, [chatEndpoint, searchEndpoint, chatEndpoint]);
-  assert.equal(result.content, '先查证术语。\n\n使用朱雀投影规范制作 {{主题}} 海报。');
+  assert.equal(result.content, '使用朱雀投影规范制作 {{主题}} 海报。');
   assert.equal(result.title, '投影海报优化');
   assert.equal(result.searchStatus, 'available');
 });
