@@ -2,17 +2,24 @@
 name: Prompt Field Skill Workbench
 description: A task-first AI skill directory for finding, reading, and copying original SKILL.md files.
 colors:
-  ink: "#1d2928"
-  paper: "#f1f4f2"
-  surface: "#fffefa"
-  surface-muted: "#e9eeeb"
-  line: "#d4ddd8"
-  line-strong: "#aebdb7"
-  primary: "#126a62"
-  primary-dark: "#0b4f49"
-  primary-soft: "#dcebe6"
-  signal: "#c96643"
-  error: "#8b3525"
+  ink: "#192826"
+  paper: "#f5f7f6"
+  surface: "#ffffff"
+  surface-muted: "#edf2f0"
+  line: "#d4dfdb"
+  line-strong: "#7a8d86"
+  primary: "#14665d"
+  primary-dark: "#0d4c45"
+  primary-soft: "#e0f1eb"
+  signal: "#ad5236"
+  error: "#8d302c"
+  error-soft: "#fbeae7"
+  warning: "#754711"
+  warning-soft: "#fff1d9"
+  control-border: "#6e827b"
+  on-dark: "#ffffff"
+  search-surface: "#203a36"
+  search-muted: "#c6d9d3"
 typography:
   display:
     fontFamily: "Segoe UI, PingFang SC, Microsoft YaHei, sans-serif"
@@ -48,7 +55,7 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
-    textColor: "#ffffff"
+    textColor: "{colors.on-dark}"
     rounded: "{rounded.sm}"
     padding: "8px 12px"
     height: "44px"
@@ -64,8 +71,8 @@ components:
     rounded: "{rounded.md}"
     padding: "20px"
   search-field:
-    backgroundColor: "#273735"
-    textColor: "#ffffff"
+    backgroundColor: "{colors.search-surface}"
+    textColor: "{colors.on-dark}"
     rounded: "{rounded.sm}"
     height: "52px"
 ---
@@ -77,6 +84,13 @@ components:
 Prompt Field is a workbench for finding an AI skill, checking its inputs, and copying the original `SKILL.md`. The optimizer is the first workspace on the homepage. The catalog follows it, with search, categories, count, and results kept together. Skills with example images appear before skills without images.
 
 Use paper, ink, and teal to keep the interface familiar. Teal marks the primary action, selection, and focus. Terracotta is reserved for the brand mark, not small link text. Let headings, proximity, and spacing do the work of labels. Keep text that changes what someone does next: input requirements, exact source links, privacy notices, and recovery instructions.
+
+## Color roles
+
+- Use paper for the canvas, surface for panels and editors, and surface-muted for secondary surfaces and hover. Give all skill image wrappers the same neutral backdrop.
+- Use ink and muted for text. Use primary and primary-dark for controls, links, selection, and focus. Keep the result header on the same surface as the input header and apply the accent to its live state.
+- Use line for decorative separators and control-border for control outlines. Use explicit muted foregrounds for disabled controls to keep labels readable.
+- Use teal for active and complete states, amber for partial results, and red for errors and destructive actions. Keep the existing state labels and icons alongside color.
 
 ## Layout
 
