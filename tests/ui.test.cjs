@@ -177,7 +177,9 @@ test('catalog layout, search, active filters and empty-state recovery', options,
   for (const [query, id, author, license] of [
     ['照片等距', 'photo-isometric-diptych-poster', 'Stefan Hillebrand（Rapidfire）', '3.0'],
     ['水彩', 'photo-watercolor-diptych-poster'],
-    ['照片抽象标识', 'photo-symbol-diptych-poster']
+    ['照片抽象标识', 'photo-symbol-diptych-poster'],
+    ['AI 原生前端项目', 'new-project'],
+    ['微信小程序与 H5', 'wechat-mini-program']
   ]) {
     await search.fill(query);
     const cover = page.locator('#prompt-grid img');

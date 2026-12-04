@@ -81,12 +81,14 @@ const prompts = [
   {
     id: 'new-project', skillId: 'new-project', name: 'AI 原生前端项目', en: 'ENGINEERING / FRONTEND / PROJECT', category: 'engineering', categoryLabel: '项目开发',
     description: '从业务简介开始，建立可维护、可扩展、适合 AI 协作的前端项目。', input: '无需附图 · 新建项目',
+    image: 'new-project.jpg', imageAlt: '蓝色纸面上分层排列的浏览器界面、模块化组件和路由结构',
     tone: 'blue', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/new-project/SKILL.md',
     skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/new-project/SKILL.md'
   },
   {
     id: 'wechat-mini-program', skillId: 'wechat-mini-program', name: '微信小程序与 H5', en: 'ENGINEERING / WECHAT / CROSS-PLATFORM', category: 'engineering', categoryLabel: '跨端开发',
     description: '为微信小程序与 H5 共同设计清晰的架构、能力边界与交付流程。', input: '无需附图 · 跨端项目',
+    image: 'wechat-mini-program.jpg', imageAlt: '并排的小程序与手机浏览器界面，由同一底座连接',
     tone: 'sand', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/wechat-mini-program/SKILL.md',
     skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/wechat-mini-program/SKILL.md'
   }
