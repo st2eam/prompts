@@ -136,7 +136,7 @@ const card = (page, skill, action) => page.locator(`[data-id="${skill}"][data-ac
 
 test('catalog layout, search, active filters and empty-state recovery', options, async t => {
   const { page } = await setup(t, { width: 390, height: 844, touch: true });
-  await waitText(page, '#collection-count', '14 条技能');
+  await waitText(page, '#collection-count', '15 条技能');
   assert.equal(await page.evaluate(() => {
     const el = document.querySelector('#collection');
     return document.querySelector('main').firstElementChild.id === 'optimizer' && el.contains(document.querySelector('#skill-search')) && el.contains(document.querySelector('#prompt-grid'));
@@ -146,7 +146,7 @@ test('catalog layout, search, active filters and empty-state recovery', options,
     'photo', 'distill', 'gathered', 'print-diptych-poster', 'photo-isometric-diptych-poster',
     'photo-impressionist-impasto-diptych', 'photo-editorial-paper-diptych', 'photo-watercolor-diptych-poster',
     'xxd-panel-066', 'black-white-crayon-infographics', 'photo-minimal-geometric-diptych', 'photo-symbol-diptych-poster',
-    'new-project', 'wechat-mini-program'
+    'photo-stamp-diptych-poster', 'new-project', 'wechat-mini-program'
   ]);
   for (const [width, columns] of [[320, 1], [390, 1], [640, 1], [641, 2], [900, 2], [901, 2], [1099, 2], [1100, 3], [1440, 3]]) {
     await page.setViewportSize({ width, height: 844 });
@@ -171,23 +171,24 @@ test('catalog layout, search, active filters and empty-state recovery', options,
   assert.equal(await page.getByRole('button', { name: '图像生成' }).getAttribute('aria-pressed'), 'true');
   await waitText(page, '#collection-count', '0 条技能');
   await page.getByRole('button', { name: '重置搜索' }).tap();
-  await waitText(page, '#collection-count', '14 条技能');
+  await waitText(page, '#collection-count', '15 条技能');
   assert.equal(await focused(page), 'skill-search');
   assert.equal(await search.inputValue(), '');
   assert.equal(await page.getByRole('button', { name: '全部', exact: true }).getAttribute('aria-pressed'), 'true');
   await search.fill('水彩');
   assert.equal(await page.locator('#search-clear').evaluate(el => el.getBoundingClientRect().width), 44);
-  for (const [query, id, author, license] of [
+  for (const [query, id, author, license, imageExtension = 'jpg'] of [
     ['照片等距', 'photo-isometric-diptych-poster', 'Stefan Hillebrand（Rapidfire）', '3.0'],
     ['水彩', 'photo-watercolor-diptych-poster'],
     ['照片抽象标识', 'photo-symbol-diptych-poster'],
+    ['干印图章', 'photo-stamp-diptych-poster', null, null, 'webp'],
     ['AI 原生前端项目', 'new-project'],
     ['微信小程序与 H5', 'wechat-mini-program']
   ]) {
     await search.fill(query);
     const cover = page.locator('#prompt-grid img');
     await cover.scrollIntoViewIfNeeded();
-    const imagePath = './images/' + id + '.jpg';
+    const imagePath = './images/' + id + '.' + imageExtension;
     assert.equal(await cover.getAttribute('src'), imagePath);
     await cover.evaluate(image => image.decode());
     await card(page, id, 'view').click();

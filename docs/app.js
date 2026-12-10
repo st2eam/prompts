@@ -79,6 +79,13 @@ const prompts = [
     skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-symbol-diptych-poster/SKILL.md'
   },
   {
+    id: 'photo-stamp-diptych-poster', skillId: 'photo-stamp-diptych-poster', name: '照片干印图章双联海报', en: 'PHOTO / INK STAMP / DIPTYCH', category: 'image', categoryLabel: '图像生成',
+    description: '上半部保留原片，下半部在米白纸上居中排布干印图章与英文打字机文字。', input: '需附图 · 单张原始照片',
+    image: 'photo-stamp-diptych-poster.webp', imageAlt: '上半幅是水边的白色曲面建筑与三尊行走雕塑，下半幅是米白纸上的长条干印图章和英文标题 IN STRIDE',
+    tone: 'cream', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/photo-stamp-diptych-poster/SKILL.md',
+    skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-stamp-diptych-poster/SKILL.md'
+  },
+  {
     id: 'new-project', skillId: 'new-project', name: 'AI 原生前端项目', en: 'ENGINEERING / FRONTEND / PROJECT', category: 'engineering', categoryLabel: '项目开发',
     description: '从业务简介开始，建立可维护、可扩展、适合 AI 协作的前端项目。', input: '无需附图 · 新建项目',
     image: 'new-project.jpg', imageAlt: '蓝色纸面上分层排列的浏览器界面、模块化组件和路由结构',

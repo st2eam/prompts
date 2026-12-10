@@ -20,6 +20,7 @@
 | 黑白蜡笔信息图 | 图像生成 | [.agents/skills/black-white-crayon-infographics/SKILL.md](.agents/skills/black-white-crayon-infographics/SKILL.md) |
 | 照片极简几何双联海报 | 图像生成 | [.agents/skills/photo-minimal-geometric-diptych/SKILL.md](.agents/skills/photo-minimal-geometric-diptych/SKILL.md) |
 | 照片抽象标识双联海报 | 图像生成 | [.agents/skills/photo-symbol-diptych-poster/SKILL.md](.agents/skills/photo-symbol-diptych-poster/SKILL.md) |
+| 照片干印图章双联海报 | 图像生成 | [.agents/skills/photo-stamp-diptych-poster/SKILL.md](.agents/skills/photo-stamp-diptych-poster/SKILL.md) |
 | AI 原生前端项目 | 项目开发 | [.agents/skills/new-project/SKILL.md](.agents/skills/new-project/SKILL.md) |
 | 微信小程序与 H5 | 跨端开发 | [.agents/skills/wechat-mini-program/SKILL.md](.agents/skills/wechat-mini-program/SKILL.md) |
 
@@ -30,6 +31,7 @@
 ### 封面原照与许可
 
 - 照片等距双联海报由 Stefan Hillebrand（Rapidfire）的波特兰角灯塔原照裁切并搭配等距插画，封面采用 CC BY-SA 3.0。[原照](https://commons.wikimedia.org/wiki/File:Portland-Head-Lighthouse.jpg) · [许可](https://creativecommons.org/licenses/by-sa/3.0/)
+- 照片干印图章双联海报的封面上半部使用 Sony RAW 内嵌的相机预览，下半部以曲面屋顶和三尊行走雕塑为原型制作干印图章。
 
 ## 首页 Prompt 优化器
 
