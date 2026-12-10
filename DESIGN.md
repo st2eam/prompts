@@ -1,107 +1,52 @@
 ---
 name: Prompt Field Skill Workbench
-description: A task-first AI skill directory for finding, reading, and copying original SKILL.md files.
+description: 浏览 AI 技能、读取原文与优化提示词的中文工作台。
 colors:
-  ink: "#192826"
-  paper: "#f5f7f6"
-  surface: "#ffffff"
-  surface-muted: "#edf2f0"
-  line: "#d4dfdb"
-  line-strong: "#7a8d86"
-  primary: "#14665d"
-  primary-dark: "#0d4c45"
-  primary-soft: "#e0f1eb"
-  signal: "#ad5236"
-  error: "#8d302c"
-  error-soft: "#fbeae7"
-  warning: "#754711"
-  warning-soft: "#fff1d9"
-  control-border: "#6e827b"
-  on-dark: "#ffffff"
-  search-surface: "#203a36"
-  search-muted: "#c6d9d3"
-typography:
-  display:
-    fontFamily: "Segoe UI, PingFang SC, Microsoft YaHei, sans-serif"
-    fontSize: "2.75rem"
-    fontWeight: 650
-    lineHeight: 1.15
-    letterSpacing: "-0.03em"
-  title:
-    fontFamily: "Segoe UI, PingFang SC, Microsoft YaHei, sans-serif"
-    fontSize: "2rem"
-    fontWeight: 650
-    lineHeight: 1.15
-    letterSpacing: "-0.03em"
-  body:
-    fontFamily: "Segoe UI, PingFang SC, Microsoft YaHei, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: 1.65
-  code:
-    fontFamily: "SFMono-Regular, Consolas, Liberation Mono, monospace"
-    fontSize: "0.8125rem"
-    fontWeight: 400
-    lineHeight: 1.7
+  canvas-light: "#F5F0EB"
+  canvas-dark: "#242B28"
+  panel-light: "#FCF8F3"
+  panel-dark: "#2F3832"
+  panel-muted-light: "#E6ECE4"
+  panel-muted-dark: "#39443C"
+  ink-light: "#2D3831"
+  ink-dark: "#EEF1E9"
+  primary-light: "#4B6658"
+  primary-dark: "#A9C1AE"
+  primary-text-light: "#FCF8F3"
+  primary-text-dark: "#243127"
+  rose-light: "#8F595F"
+  rose-dark: "#D5A3A6"
 rounded:
-  sm: "5px"
-  md: "14px"
+  controls: "8px"
+  panel: "16px"
+  pill: "999px"
 spacing:
-  xs: "8px"
-  sm: "16px"
-  md: "24px"
-  lg: "40px"
-  xl: "64px"
-components:
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-dark}"
-    rounded: "{rounded.sm}"
-    padding: "8px 12px"
-    height: "44px"
-  button-secondary:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
-    padding: "8px 12px"
-    height: "44px"
-  card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.md}"
-    padding: "20px"
-  search-field:
-    backgroundColor: "{colors.search-surface}"
-    textColor: "{colors.on-dark}"
-    rounded: "{rounded.sm}"
-    height: "52px"
+  inline: "8px"
+  control: "16px"
+  panel: "24px"
+  section: "40px"
+  section-end: "64px"
 ---
 
-# Design System: Prompt Field Skill Workbench
+# Prompt Field 设计系统
 
-## Overview
+[BeUI 设计与动效规范](docs/beui-design-spec.md)记录上游值、演示采样与本站适配。站点运行时以 [styles.css](docs/styles.css) 中的 CSS 变量为准。
 
-Prompt Field is a workbench for finding an AI skill, checking its inputs, and copying the original `SKILL.md`. The optimizer is the first workspace on the homepage. The catalog follows it, with search, categories, count, and results kept together. Skills with example images appear before skills without images.
+## 主题与层级
 
-Use paper, ink, and teal to keep the interface familiar. Teal marks the primary action, selection, and focus. Terracotta is reserved for the brand mark, not small link text. Let headings, proximity, and spacing do the work of labels. Keep text that changes what someone does next: input requirements, exact source links, privacy notices, and recovery instructions.
+- 跟随 `prefers-color-scheme`。莫兰迪鼠尾草绿标示主按钮和选中项。浅色画布使用燕麦白，深色画布使用灰松绿。雾灰绿用于辅助面板，灰玫瑰用于品牌图标。状态文本分别使用 `--info`、`--success`、`--warning` 和 `--error`，并保留状态名称。
+- 顶栏使用 `12px` 背景模糊，回退为实色画布。卡片和编辑面板使用 `1px` 描边与 `16px` 圆角。搜索、按键、分类与分段选项使用胶囊圆角，编辑字段和列表项使用 `8px` 圆角。
+- 中文优先使用系统字体回退。桌面优化器标题 `44px`，目录标题 `32px`。在 `640px` 及以下分别降至 `34px` 和 `28px`。这些像素值按根字号 `16px` 换算。
 
-## Color roles
+## 工作台与目录
 
-- Use paper for the canvas, surface for panels and editors, and surface-muted for secondary surfaces and hover. Give all skill image wrappers the same neutral backdrop.
-- Use ink and muted for text. Use primary and primary-dark for controls, links, selection, and focus. Keep the result header on the same surface as the input header and apply the accent to its live state.
-- Use line for decorative separators and control-border for control outlines. Use explicit muted foregrounds for disabled controls to keep labels readable.
-- Use teal for active and complete states, amber for partial results, and red for errors and destructive actions. Keep the existing state labels and icons alongside color.
+- 工作区上限 `1440px`。目录在 `640px` 及以下使用单列，`641–1099px` 使用双列，`1100px` 起使用三列。卡片内容内距桌面 `24px`、移动端 `16px`，预览框保持 `4:3`。
+- `900px` 起工作台采用历史侧栏与编辑区并列。输入和输出共享一个描边面板，在 `640px` 及以下按输入、输出顺序堆叠。结果保持可选文本，只有读者停在尾部时才随新内容跟进。
+- 搜索、选项和目录计数保持成组。技能卡片保留复制原文与查看原文两个动作。详情使用原生对话框，展开示例时才加载原图，并在关闭后恢复焦点。
 
-## Layout
+## 动效与交互状态
 
-- Keep the catalog title and search close to the filter row and results. Use one result count for visible feedback and polite announcements.
-- Use a 1440px maximum canvas, with three columns at 1100px and up, two on intermediate widths, and one at 640px and below. The navigation wraps rather than hiding destinations, and the optimizer stacks input before output on mobile.
-- Lead skill cards with the title, one-sentence purpose, and input requirements. Show a contained image only when a real example exists. Keep the same information and action order for engineering and image-generation skills.
-- Keep card surfaces flat and use a clear outline for focus. Use one prominent action (`复制 SKILL.md`) and one secondary action (`查看原文`). Move source and ID to detail.
-
-## States
-
-- Filters expose selection with `aria-pressed`. Controls such as search clear and dialog close use at least 44px targets.
-- The native skill dialog starts with the title, requirements, file link, and copy controls. Status messages sit outside the selectable original. An optional disclosure loads the full example when opened. Restore focus on close, and distinguish a failed source read from clipboard denial.
-- Group optimizer mode and template in one toolbar; show template guidance in the menu. Keep provider settings behind the title-row control. Use one divided surface for input and output, with input before output on mobile. Put live state, cancel, copy, and jump-to-latest controls next to the result. Keep output as selectable plain text, follow new text only at the bottom, and leave the scroll position alone when the reader moves up. Announce state changes rather than every fragment. Keep partial text after interruption and allow returning to the previous complete result. Requests do not save credentials; explicit saving and provider disclosure stay next to the relevant controls.
-- Use short, actionable copy, not animated placeholders or labels that repeat headings. Keep visible focus, flexible text layout, and predictable keyboard order.
+- 按压使用 `120ms`、`scale(.97)`。分段指示器使用 `260ms`，模板列表使用 `200ms` 进入和 `150ms` 退出。键盘开启与关闭模板列表使用 `0ms`。上述 CSS 过渡使用 `cubic-bezier(.16, 1, .3, 1)`。
+- 详情面板使用 `430ms` 展开与 `300ms` 折叠，曲线为 `cubic-bezier(.2, 0, .2, 1)`。关闭立即释放交互，退场只保留视觉效果。复制结果成功使用 `120ms` 图标淡入。
+- 关键按键最小操作区 `44 × 44px`，焦点轮廓 `2px`，默认偏移 `3px`。减少动态效果时移除按压缩放、位置滑动和裁剪，保留明确的状态颜色、文本及局部淡入。
+- 配置、编辑、复制和搜索保留原有键盘行为、可访问名称、状态反馈与失败恢复。账户凭据仍由用户主动保存。

@@ -372,11 +372,13 @@
     }
   }
 
-  function setTemplateMenuOpen(open, returnFocus = false) {
+  function setTemplateMenuOpen(open, { returnFocus = false, instant = true } = {}) {
     if (open && isBusy) return;
     isTemplateMenuOpen = Boolean(open);
+    templateRoot.classList.toggle('is-instant', instant);
     templateRoot.classList.toggle('is-open', isTemplateMenuOpen);
     templateTrigger.setAttribute('aria-expanded', String(isTemplateMenuOpen));
+    templateListbox.inert = !isTemplateMenuOpen;
     templateListbox.hidden = !isTemplateMenuOpen;
     if (isTemplateMenuOpen) {
       const selected = templateListbox.querySelector('[aria-selected="true"]') || getOptionElements()[0];
@@ -797,12 +799,12 @@
     }
   });
 
-  templateTrigger.addEventListener('click', () => {
+  templateTrigger.addEventListener('click', event => {
     if (ignoreNextTriggerClick) {
       ignoreNextTriggerClick = false;
       return;
     }
-    setTemplateMenuOpen(!isTemplateMenuOpen);
+    setTemplateMenuOpen(!isTemplateMenuOpen, { instant: event.detail === 0 });
   });
 
   templateTrigger.addEventListener('keydown', event => {
@@ -857,12 +859,12 @@
     const option = event.target.closest('[role="option"]');
     if (!option) return;
     selectTemplate(option.dataset.value);
-    setTemplateMenuOpen(false, true);
+    setTemplateMenuOpen(false, { returnFocus: true, instant: event.detail === 0 });
   });
 
   document.addEventListener('click', event => {
     if (isTemplateMenuOpen && !templateRoot.contains(event.target)) {
-      setTemplateMenuOpen(false);
+      setTemplateMenuOpen(false, { instant: event.detail === 0 });
     }
     if (openHistoryActions && !openHistoryActions.closest('li').contains(event.target)) setHistoryActions(null);
   });

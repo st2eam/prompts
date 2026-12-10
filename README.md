@@ -4,6 +4,8 @@
 
 网站：<https://st2eam.github.io/prompts/>
 
+[BeUI 设计与动效规范](docs/beui-design-spec.md)
+
 | 技能 | 类型 | 原始 Skill |
 | --- | --- | --- |
 | 摄影记忆面板 | 图像生成 | [photo-abstract-editorial](https://github.com/ZzzLc0405/photo-abstract-editorial/blob/main/SKILL.md) |

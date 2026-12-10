@@ -20,10 +20,13 @@ const storedHistory = page => page.evaluate(prefix => Object.keys(localStorage)
 const storedConfig = page => page.evaluate(prefix => Object.keys(localStorage)
   .filter(key => !key.startsWith(prefix)), historyPrefix);
 
-async function setup(t, { width = 1440, height = 900, touch = false, blockRead = false } = {}) {
+async function setup(t, {
+  width = 1440, height = 900, touch = false, blockRead = false,
+  reducedMotion = 'reduce', colorScheme = 'light'
+} = {}) {
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, reducedMotion: 'reduce' });
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, reducedMotion, colorScheme });
   const pageErrors = [];
   const missingAssets = [];
   const assets = [];
@@ -298,6 +301,46 @@ test('optimizer groups its controls and supports keyboard template selection', o
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `template menu overflow at ${width}`);
     await template.press('Escape');
   }
+});
+
+test('theme and overlay motion respect system settings and keep dismissal interactive', options, async t => {
+  const { page } = await setup(t, { reducedMotion: 'no-preference', colorScheme: 'dark' });
+  const bodyColor = () => page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+  assert.equal(await bodyColor(), 'rgb(36, 43, 40)');
+  await snapshots(page, 'optimizer-dark-desktop');
+  await page.emulateMedia({ colorScheme: 'light' });
+  assert.equal(await bodyColor(), 'rgb(245, 240, 235)');
+
+  const template = page.getByRole('combobox', { name: /优化模板/ });
+  const menu = page.locator('#optimizer-template-listbox');
+  await template.click();
+  assert.equal(await template.getAttribute('aria-expanded'), 'true');
+  assert.equal(await menu.evaluate(el => getComputedStyle(el).borderRadius), '16px');
+  assert.equal(await menu.evaluate(el => getComputedStyle(el).transitionDuration), '0.2s');
+  await template.click();
+  assert.equal(await template.getAttribute('aria-expanded'), 'false');
+  assert.equal(await menu.evaluate(el => el.inert && el.hidden && getComputedStyle(el).pointerEvents === 'none'), true);
+  await template.press('ArrowDown');
+  assert.equal(await menu.evaluate(el => !el.inert && getComputedStyle(el).transitionDuration === '0s'), true);
+  await template.press('Escape');
+
+  const detail = page.locator('#detail-dialog');
+  const view = card(page, 'photo', 'view');
+  await view.click();
+  assert.equal(await detail.evaluate(el => el.open && getComputedStyle(el).transitionDuration === '0.43s'), true);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.activeElement.dataset.action === 'view');
+  assert.equal(await detail.evaluate(el => !el.open && getComputedStyle(el).pointerEvents === 'none'), true);
+  await view.click();
+  assert.equal(await detail.evaluate(el => el.open), true);
+  await page.keyboard.press('Escape');
+
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await view.click();
+  assert.equal(await detail.evaluate(el => getComputedStyle(el).clipPath), 'none');
+  assert.equal(await detail.evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+  await snapshots(page, 'detail-dark-mobile');
 });
 
 test('optimizer only saves credentials explicitly and preserves output through unsuccessful requests', options, async t => {
