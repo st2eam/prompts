@@ -15,7 +15,7 @@
   <script src="./optimizer/optimizer.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#optimizer">跳到主要内容</a>
+  <a class="skip-link" href="#optimizer-title">跳到主要内容</a>
   <header class="topbar">
     <a class="brand" href="#top" aria-label="Prompt Field 返回顶部">
       <svg class="brand-mark" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8m0-12.8L5.6 18.4"/></svg>
@@ -30,16 +30,20 @@
   </header>
 
   <main id="top">
-    <section class="optimizer workspace" id="optimizer" aria-labelledby="optimizer-title" tabindex="-1">
+    <dialog class="optimizer workspace" id="optimizer" role="region" aria-labelledby="optimizer-title">
       <div class="optimizer-header">
-        <h1 id="optimizer-title">Prompt 优化器</h1>
-        <button type="button" class="optimizer-settings-trigger" id="optimizer-settings-toggle" aria-expanded="false" aria-controls="optimizer-settings-panel">
-          <span class="optimizer-settings-title">
-            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-            <span>DeepSeek 配置</span>
-          </span>
-          <svg class="optimizer-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
+        <div class="optimizer-toolbar" id="optimizer-toolbar">
+          <h1 id="optimizer-title" tabindex="-1">Prompt 优化器</h1>
+          <div class="optimizer-toolbar-actions" id="optimizer-toolbar-actions">
+            <button type="button" class="optimizer-settings-trigger" id="optimizer-settings-toggle" aria-expanded="false" aria-controls="optimizer-settings-panel">
+              <span class="optimizer-settings-title">
+                <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                <span>DeepSeek 配置</span>
+              </span>
+              <svg class="optimizer-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </div>
+        </div>
         <div class="optimizer-settings-panel" id="optimizer-settings-panel" hidden>
           <form id="optimizer-config" class="optimizer-config" novalidate>
             <div>
@@ -99,7 +103,7 @@
           </div>
         </aside>
         <form id="optimizer-form" novalidate>
-          <div class="optimizer-controls">
+          <div class="optimizer-controls" id="optimizer-controls">
             <div class="optimizer-control-group">
               <span class="optimizer-field-label" id="optimizer-mode-label">提示词类型</span>
               <div class="ds-segmented" id="optimizer-mode" role="radiogroup" aria-labelledby="optimizer-mode-label">
@@ -139,7 +143,14 @@
             <div class="optimizer-editor optimizer-result" id="optimizer-result-card">
               <div class="optimizer-editor-head">
                 <h2 id="optimizer-output-label">优化结果</h2>
-                <span id="optimizer-output-state" class="optimizer-output-state" data-state="idle">待优化</span>
+                <div class="optimizer-result-head-actions" id="optimizer-result-head-actions">
+                  <span id="optimizer-output-state" class="optimizer-output-state" data-state="idle">待优化</span>
+                  <button class="icon-button optimizer-fullscreen-toggle" id="optimizer-fullscreen-toggle" type="button" aria-label="全屏显示 Prompt 优化器" aria-haspopup="dialog" title="全屏显示 Prompt 优化器">
+                    <svg class="optimizer-expand-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+                    <svg class="optimizer-collapse-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4V4m12 4h-4V4M4 16h4v4m12-4h-4v4"/></svg>
+                    <span class="optimizer-fullscreen-exit-text" aria-hidden="true">退出全屏</span>
+                  </button>
+                </div>
               </div>
               <div id="optimizer-output" class="optimizer-output" role="region" aria-labelledby="optimizer-output-label" aria-describedby="optimizer-output-state" tabindex="-1">
                 <p id="optimizer-output-placeholder" class="optimizer-output-placeholder">开始优化后，结果会在这里逐段出现。</p>
@@ -163,7 +174,7 @@
       </div>
       <p class="optimizer-attribution">模板 © 2025 <a href="https://github.com/linshenkx/prompt-optimizer" target="_blank" rel="noopener noreferrer">linshenkx</a> · <a href="./optimizer/LICENSE">AGPL-3.0-only</a> · <a href="./optimizer/README.md">模板版本</a> · <a href="https://github.com/st2eam/prompts/tree/main/docs/optimizer" target="_blank" rel="noopener noreferrer">优化器源码</a></p>
       <noscript><p>请启用 JavaScript，以使用 Prompt 优化器。</p></noscript>
-    </section>
+    </dialog>
 
     <section class="collection workspace" id="collection" aria-labelledby="collection-title" tabindex="-1">
       <h2 id="collection-title">技能目录</h2>

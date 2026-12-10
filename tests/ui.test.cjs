@@ -22,11 +22,11 @@ const storedConfig = page => page.evaluate(prefix => Object.keys(localStorage)
 
 async function setup(t, {
   width = 1440, height = 900, touch = false, blockRead = false,
-  reducedMotion = 'reduce', colorScheme = 'light'
+  reducedMotion = 'reduce', colorScheme = 'light', isMobile = false
 } = {}) {
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, reducedMotion, colorScheme });
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, reducedMotion, colorScheme, isMobile });
   const pageErrors = [];
   const missingAssets = [];
   const assets = [];
@@ -303,6 +303,41 @@ test('optimizer groups its controls and supports keyboard template selection', o
   }
 });
 
+test('the wider optimizer template menu stays inside the viewport in both modes', options, async t => {
+  const { page } = await setup(t);
+  const template = page.getByRole('combobox', { name: /优化模板/ });
+  const menu = page.getByRole('listbox');
+  const checkMenu = () => menu.evaluate(el => {
+    const pageRoot = document.documentElement;
+    const optimizer = document.getElementById('optimizer');
+    const viewport = optimizer.open ? optimizer : pageRoot;
+    const menuBox = el.getBoundingClientRect();
+    return {
+      wide: menuBox.width >= Math.min(352, viewport.clientWidth - 32) - 1,
+      fits: menuBox.left >= 15 && menuBox.right <= viewport.clientWidth - 15,
+      noHorizontalScroll: pageRoot.scrollWidth <= pageRoot.clientWidth && viewport.scrollWidth <= viewport.clientWidth
+    };
+  });
+
+  for (const fullScreen of [false, true]) {
+    if (fullScreen) await page.getByRole('button', { name: '全屏显示 Prompt 优化器' }).click();
+    await template.press('ArrowDown');
+    await menu.waitFor();
+    for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 800], [768, 800], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(() => {
+        const menu = document.getElementById('optimizer-template-listbox');
+        const optimizer = document.getElementById('optimizer');
+        return parseFloat(menu.style.getPropertyValue('--template-menu-max-width')) ===
+          (optimizer.open ? optimizer : document.documentElement).clientWidth - 32;
+      });
+      assert.deepEqual(await checkMenu(), { wide: true, fits: true, noHorizontalScroll: true },
+        `${fullScreen ? 'fullscreen' : 'inline'} at ${width}×${height}`);
+    }
+    await template.press('Escape');
+  }
+});
+
 test('theme and overlay motion respect system settings and keep dismissal interactive', options, async t => {
   const { page } = await setup(t, { reducedMotion: 'no-preference', colorScheme: 'dark' });
   const bodyColor = () => page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
@@ -342,6 +377,166 @@ test('theme and overlay motion respect system settings and keep dismissal intera
   assert.equal(await detail.evaluate(el => getComputedStyle(el).transitionDuration), '0s');
   await snapshots(page, 'detail-dark-mobile');
 });
+
+for (const { name, width, height, touch } of [
+  { name: 'desktop', width: 1440, height: 900, touch: false },
+  { name: 'mobile', width: 390, height: 844, touch: true }
+]) {
+  test(`optimizer fullscreen keeps all controls and results in one view on ${name}`, options, async t => {
+    const { page } = await setup(t, { width, height, touch, isMobile: touch, reducedMotion: 'no-preference' });
+    const input = page.getByRole('textbox', { name: '原始提示词' });
+    const dialog = page.locator('#optimizer');
+    const toolbar = dialog.locator('#optimizer-toolbar');
+    const waitForExit = () => page.waitForFunction(() => !document.getElementById('optimizer').open);
+    const expand = page.getByRole('button', { name: '全屏显示 Prompt 优化器', exact: true });
+    const collapse = page.getByRole('button', { name: '退出 Prompt 优化器全屏', exact: true });
+    const activate = button => touch ? button.tap() : button.click();
+    const columnsAreAligned = () => dialog.evaluate(el => {
+      const input = el.querySelector('#optimizer-input').getBoundingClientRect();
+      const output = el.querySelector('#optimizer-output').getBoundingClientRect();
+      return Math.abs(input.width - output.width) <= 1 && input.height === output.height && input.top === output.top;
+    });
+    const actionsAreAligned = () => dialog.evaluate(el => {
+      const [input, result] = el.querySelectorAll('.optimizer-editor-footer');
+      const start = input.querySelector('#optimizer-submit').getBoundingClientRect();
+      const copy = result.querySelector('#optimizer-copy').getBoundingClientRect();
+      return input.getBoundingClientRect().top === result.getBoundingClientRect().top && start.top === copy.top;
+    });
+    const checkFixedSize = async () => {
+      assert.equal(await input.evaluate(el => getComputedStyle(el).resize), 'none');
+      await input.scrollIntoViewIfNeeded();
+      const box = await input.boundingBox();
+      if (!touch) {
+        await page.mouse.move(box.x + box.width - 3, box.y + box.height - 3);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width - 33, box.y + box.height - 63, { steps: 3 });
+        await page.mouse.up();
+        assert.deepEqual(await input.boundingBox(), box);
+      }
+      return box.height;
+    };
+
+    await input.fill('原始提示词\n第二行');
+    assert.equal(await page.getByRole('dialog', { name: 'Prompt 优化器' }).count(), 0);
+    assert.ok(await expand.evaluate(el => {
+      const result = el.closest('#optimizer-result-card');
+      const box = el.getBoundingClientRect();
+      const card = result.getBoundingClientRect();
+      return el.closest('.optimizer-editor-head') === result.firstElementChild &&
+        box.top - card.top <= 4 && card.right - box.right <= 12;
+    }));
+    const inlineHeight = await checkFixedSize();
+    await input.evaluate(el => el.setSelectionRange(0, 5));
+    const originalField = await input.elementHandle();
+    await dialog.evaluate(el => {
+      el.fadeDurations = [];
+      el.addEventListener('transitionend', event => {
+        if (event.target === el && event.propertyName === 'opacity') el.fadeDurations.push(event.elapsedTime);
+      });
+    });
+
+    if (!touch) {
+      await expand.hover();
+      await page.waitForFunction(() => {
+        const el = document.getElementById('optimizer-fullscreen-toggle');
+        return getComputedStyle(el).backgroundColor === getComputedStyle(document.querySelector('.optimizer-editors')).backgroundColor;
+      });
+      await page.mouse.down();
+      await page.waitForFunction(() => getComputedStyle(document.activeElement).transform === 'matrix(0.92, 0, 0, 0.92, 0, 0)');
+      await page.mouse.up();
+    } else await activate(expand);
+
+    assert.equal(await dialog.evaluate(el => el.matches(':modal')), true);
+    assert.equal(await page.getByRole('dialog', { name: 'Prompt 优化器' }).count(), 1);
+    assert.deepEqual(await dialog.boundingBox(), { x: 0, y: 0, width, height });
+    assert.equal(await dialog.evaluate(el => el.scrollTop === 0 && el.contains(document.activeElement)), true);
+    assert.equal(await focused(page), 'optimizer-fullscreen-toggle');
+    assert.equal(await toolbar.getByRole('button', { name: '退出 Prompt 优化器全屏' }).count(), 1);
+    assert.equal(await toolbar.getByRole('combobox').count(), 1);
+    await page.waitForFunction(() => document.getElementById('optimizer').fadeDurations.includes(0.28));
+    await snapshots(page, `fullscreen-optimizer-${name}`);
+    await input.focus();
+    assert.equal(await originalField.evaluate(el => el === document.activeElement && el.selectionStart === 0 && el.selectionEnd === 5), true);
+    await page.keyboard.insertText('全屏编辑');
+    assert.equal(await input.inputValue(), '全屏编辑\n第二行');
+    assert.equal(await collapse.isVisible(), true);
+    const fullscreenHeight = await checkFixedSize();
+    if (!touch) {
+      assert.ok(fullscreenHeight > inlineHeight);
+      assert.equal(await columnsAreAligned(), true);
+      assert.equal(await dialog.evaluate(el => {
+        const input = el.querySelector('#optimizer-input').getBoundingClientRect();
+        const history = el.querySelector('#optimizer-history').getBoundingClientRect();
+        return history.right < input.left;
+      }), true);
+    }
+
+    if (touch) {
+      await page.setViewportSize({ width: height, height: width });
+      await page.waitForFunction(({ width, height }) => {
+        const box = document.getElementById('optimizer').getBoundingClientRect();
+        return box.width === width && box.height === height;
+      }, { width: height, height: width });
+      assert.equal(await columnsAreAligned(), true);
+      await page.setViewportSize({ width, height });
+      const attribution = dialog.locator('.optimizer-attribution');
+      await attribution.scrollIntoViewIfNeeded();
+      assert.ok((await attribution.boundingBox()).y >= 0);
+      assert.equal(await dialog.evaluate(el => el.scrollWidth === el.clientWidth && el.scrollTop > 0), true);
+      assert.equal((await toolbar.boundingBox()).y, 0);
+    }
+
+    if (touch) await activate(collapse);
+    else await page.keyboard.press('Escape');
+    await waitForExit();
+    assert.deepEqual(await dialog.evaluate(el => el.fadeDurations), [0.28, 0.22]);
+    assert.equal(await expand.evaluate(el => el === document.activeElement), true);
+    assert.equal(await input.inputValue(), '全屏编辑\n第二行');
+    assert.equal((await input.boundingBox()).height, inlineHeight);
+
+    await input.press('ControlOrMeta+z');
+    assert.equal(await input.inputValue(), '原始提示词\n第二行');
+    await input.press('ControlOrMeta+Shift+z');
+    assert.equal(await input.inputValue(), '全屏编辑\n第二行');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await activate(expand);
+    assert.equal(await dialog.evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+    const optimized = '将输入材料整理成两段摘要。第一段概括核心观点，第二段列出可执行的行动项。\n\n只使用材料中明确提供的事实。';
+    await page.evaluate(result => { uiMock.result = result; }, optimized);
+    await activate(dialog.getByRole('button', { name: 'DeepSeek 配置' }));
+    await dialog.getByLabel('API Key', { exact: true }).fill('mock-key');
+    await activate(dialog.getByRole('radio', { name: '系统提示词' }));
+    const template = dialog.getByRole('combobox', { name: /优化模板/ });
+    await activate(template);
+    assert.equal(await dialog.getByRole('listbox').isVisible(), true);
+    await template.press('Escape');
+    assert.equal(await dialog.evaluate(el => el.open), true);
+    await activate(dialog.getByRole('button', { name: '开始优化' }));
+    await waitText(page, '#optimizer-status', '优化完成');
+    assert.equal(await dialog.locator('#optimizer-output-content').textContent(), optimized);
+    await activate(dialog.getByRole('button', { name: '复制结果' }));
+    assert.deepEqual(await page.evaluate(() => uiMock.copies), [optimized]);
+    assert.equal(await dialog.getByRole('button', { name: /^载入记录/ }).count(), 1);
+    await activate(toolbar.getByRole('button', { name: 'DeepSeek 配置' }));
+    if (touch) await dialog.locator('#optimizer-copy').scrollIntoViewIfNeeded();
+    else assert.equal(await actionsAreAligned(), true);
+    await snapshots(page, `fullscreen-optimizer-result-${name}`);
+    if (touch) {
+      await page.setViewportSize({ width: height, height: width });
+      assert.equal(await columnsAreAligned(), true);
+      assert.equal(await actionsAreAligned(), true);
+      await dialog.locator('#optimizer-copy').scrollIntoViewIfNeeded();
+      await snapshots(page, 'fullscreen-optimizer-result-landscape');
+      await page.setViewportSize({ width, height });
+    }
+    if (touch) await page.keyboard.press('Escape');
+    else await activate(collapse);
+    await waitForExit();
+    assert.equal(await originalField.evaluate(el => el === document.getElementById('optimizer-input')), true);
+    assert.equal(await dialog.locator('#optimizer-output-content').textContent(), optimized);
+  });
+}
 
 test('optimizer only saves credentials explicitly and preserves output through unsuccessful requests', options, async t => {
   const { page } = await setup(t);

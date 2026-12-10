@@ -292,6 +292,17 @@
   const templateListbox = $('template-listbox');
   const inputCard = $('input-card');
   const inputCount = $('input-count');
+  const input = $('input');
+  const toolbar = $('toolbar');
+  const toolbarActions = $('toolbar-actions');
+  const controls = $('controls');
+  const form = $('form');
+  const resultHeadActions = $('result-head-actions');
+  const fullscreenToggle = $('fullscreen-toggle');
+  const visualViewport = window.visualViewport;
+  const toolbarResize = new ResizeObserver(() => {
+    root.style.setProperty('--optimizer-toolbar-height', toolbar.offsetHeight + 'px');
+  });
   const keyToggle = $('key-toggle');
   const copyButton = $('copy');
   const copyLabel = $('copy-label');
@@ -312,11 +323,59 @@
   function setSettingsOpen(open) {
     settingsToggle.setAttribute('aria-expanded', String(open));
     settingsPanel.hidden = !open;
+    if (open && root.open) root.scrollTop = 0;
   }
 
   function setInputInvalid(invalid) {
     $('input').setAttribute('aria-invalid', String(invalid));
     inputCard.classList.toggle('is-invalid', invalid);
+  }
+
+  function syncFullscreenViewport() {
+    root.style.setProperty('--optimizer-viewport-height', visualViewport.height + 'px');
+    root.style.setProperty('--optimizer-viewport-top', visualViewport.offsetTop + 'px');
+  }
+
+  function openFullscreen() {
+    root.parentElement.style.setProperty('--optimizer-inline-height', root.getBoundingClientRect().height + 'px');
+    root.removeAttribute('role');
+    fullscreenToggle.setAttribute('aria-label', '退出 Prompt 优化器全屏');
+    fullscreenToggle.removeAttribute('aria-haspopup');
+    fullscreenToggle.title = '退出全屏（Esc）';
+    if (visualViewport) {
+      syncFullscreenViewport();
+      visualViewport.addEventListener('resize', syncFullscreenViewport);
+      visualViewport.addEventListener('scroll', syncFullscreenViewport);
+    }
+    root.showModal();
+    toolbar.insertBefore(controls, toolbarActions);
+    toolbarActions.append(fullscreenToggle);
+    root.scrollTop = 0;
+    toolbarResize.observe(toolbar);
+    root.getBoundingClientRect();
+    fullscreenToggle.focus({ preventScroll: true });
+    root.classList.add('is-visible');
+  }
+
+  async function closeFullscreen() {
+    if (!root.classList.contains('is-visible')) return;
+    root.classList.replace('is-visible', 'is-closing');
+    await Promise.allSettled(root.getAnimations().map(animation => animation.finished));
+    root.close();
+    root.classList.remove('is-closing');
+    toolbarResize.disconnect();
+    root.style.removeProperty('--optimizer-toolbar-height');
+    form.prepend(controls);
+    resultHeadActions.append(fullscreenToggle);
+    root.parentElement.style.removeProperty('--optimizer-inline-height');
+    root.setAttribute('role', 'region');
+    visualViewport?.removeEventListener('resize', syncFullscreenViewport);
+    visualViewport?.removeEventListener('scroll', syncFullscreenViewport);
+    fullscreenToggle.setAttribute('aria-label', '全屏显示 Prompt 优化器');
+    fullscreenToggle.setAttribute('aria-haspopup', 'dialog');
+    fullscreenToggle.title = '全屏显示 Prompt 优化器';
+    fullscreenToggle.focus({ preventScroll: true });
+    fullscreenToggle.scrollIntoView({ block: 'nearest' });
   }
 
   function setKeyInvalid(invalid) {
@@ -372,6 +431,19 @@
     }
   }
 
+  function positionTemplateMenu() {
+    const viewport = root.open ? root : document.documentElement;
+    const gutter = 16;
+    const viewportLeft = root.open ? viewport.getBoundingClientRect().left : 0;
+    const minLeft = viewportLeft + gutter;
+    const maxWidth = viewport.clientWidth - 2 * gutter;
+    const anchorLeft = templateRoot.getBoundingClientRect().left;
+    templateListbox.style.setProperty('--template-menu-max-width', Math.max(0, maxWidth) + 'px');
+    const menuWidth = templateListbox.getBoundingClientRect().width;
+    const left = Math.max(minLeft, Math.min(anchorLeft, minLeft + maxWidth - menuWidth));
+    templateListbox.style.setProperty('--template-menu-shift', left - anchorLeft + 'px');
+  }
+
   function setTemplateMenuOpen(open, { returnFocus = false, instant = true } = {}) {
     if (open && isBusy) return;
     isTemplateMenuOpen = Boolean(open);
@@ -381,6 +453,7 @@
     templateListbox.inert = !isTemplateMenuOpen;
     templateListbox.hidden = !isTemplateMenuOpen;
     if (isTemplateMenuOpen) {
+      positionTemplateMenu();
       const selected = templateListbox.querySelector('[aria-selected="true"]') || getOptionElements()[0];
       setActiveTemplateOption(selected);
     } else {
@@ -807,6 +880,10 @@
     setTemplateMenuOpen(!isTemplateMenuOpen, { instant: event.detail === 0 });
   });
 
+  window.addEventListener('resize', () => {
+    if (isTemplateMenuOpen) positionTemplateMenu();
+  });
+
   templateTrigger.addEventListener('keydown', event => {
     const options = getOptionElements();
     if (!options.length) return;
@@ -869,7 +946,16 @@
     if (openHistoryActions && !openHistoryActions.closest('li').contains(event.target)) setHistoryActions(null);
   });
 
-  $('input').addEventListener('input', () => {
+  fullscreenToggle.addEventListener('click', () => {
+    if (root.open) closeFullscreen();
+    else openFullscreen();
+  });
+  root.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeFullscreen();
+  });
+
+  input.addEventListener('input', () => {
     clearHistoryUndo();
     if (appliedHistoryKey !== null) markAppliedHistory(null);
     updateInputMeta();
@@ -948,7 +1034,7 @@
       status($('copy-status'), '已选中结果，请手动复制。', true);
     }
   });
-  $('form').addEventListener('submit', async event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     if (activeRequest) return;
     const originalPrompt = $('input').value;
