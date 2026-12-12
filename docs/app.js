@@ -165,6 +165,34 @@ async function copyText(text) {
   }
 }
 
+for (const item of document.querySelectorAll('.quick-prompt-list li')) {
+  const button = item.querySelector('button');
+  const prompt = item.querySelector('.quick-prompt-text');
+  const message = item.querySelector('.feedback');
+  let resetTimer;
+  button.addEventListener('click', async () => {
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    button.setAttribute('aria-disabled', 'true');
+    clearTimeout(resetTimer);
+    button.textContent = '复制';
+    feedback(message, '');
+    try {
+      await copyText(prompt.textContent);
+      button.textContent = '已复制';
+      feedback(message, '已复制提示词');
+      resetTimer = setTimeout(() => {
+        button.textContent = '复制';
+        feedback(message, '');
+      }, 1800);
+    } catch {
+      window.getSelection()?.selectAllChildren(prompt);
+      feedback(message, '自动复制失败，请手动复制这条提示词。', true);
+    } finally {
+      button.removeAttribute('aria-disabled');
+    }
+  });
+}
+
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = value => value.replace(/[&<>"']/g, char => entities[char]);
 

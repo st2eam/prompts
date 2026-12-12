@@ -134,6 +134,38 @@ async function snapshots(page, name) {
 const focused = page => page.evaluate(() => document.activeElement.id);
 const card = (page, skill, action) => page.locator(`[data-id="${skill}"][data-action="${action}"]`);
 
+test('quick prompts copy complete text and allow manual copying when access is denied', options, async t => {
+  const { page } = await setup(t, { touch: true });
+  const expected = [
+    'Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.\n避免不必要的辅助标签与说明。让布局本身发挥解形作用。',
+    '用你自己的话重述你认为我的目标是什么，以及我试图解决的问题是什么'
+  ];
+  const section = page.getByRole('region', { name: '快捷提示词' });
+  const buttons = section.getByRole('button');
+  for (const width of [1440, 701, 641, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.getByRole('link', { name: '快捷提示词' }).click();
+    const header = await page.locator('.topbar').boundingBox();
+    assert.ok((await section.boundingBox()).y >= header.y + header.height, `covered at ${width}px`);
+    assert.ok(await buttons.evaluateAll(items => items.every(item => item.offsetHeight >= 44)));
+    if (width === 1440 || width === 390) await snapshots(page, width === 1440 ? 'desktop' : 'mobile');
+  }
+  await buttons.first().tap();
+  assert.equal(await buttons.first().textContent(), '已复制');
+  await buttons.nth(1).press('Enter');
+  assert.deepEqual(await page.evaluate(() => uiMock.copies), expected);
+  assert.deepEqual(await page.evaluate(() => uiMock.sourceCalls), []);
+
+  await page.evaluate(() => { uiMock.denied = true; });
+  await buttons.first().tap();
+  await waitText(page, '#quick-prompts .feedback', '手动复制');
+  assert.equal(await page.evaluate(() => getSelection().toString()), expected[0]);
+  await page.evaluate(() => { uiMock.denied = false; });
+  await buttons.first().tap();
+  assert.equal(await section.locator('.is-error').count(), 0);
+  assert.deepEqual(await page.evaluate(() => uiMock.copies), [...expected, expected[0]]);
+});
+
 test('catalog layout, search, active filters and empty-state recovery', options, async t => {
   const { page } = await setup(t, { width: 390, height: 844, touch: true });
   await waitText(page, '#collection-count', '15 条技能');

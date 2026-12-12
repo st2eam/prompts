@@ -114,7 +114,8 @@ code { font-family: var(--mono); }
 ::selection { background: var(--primary); color: var(--primary-foreground); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
-.visually-hidden, .feedback:empty, .optimizer-status:empty, .optimizer-history .optimizer-status:not(.is-error) {
+.visually-hidden, .feedback:empty, .quick-prompts .feedback:not(.is-error),
+.optimizer-status:empty, .optimizer-history .optimizer-status:not(.is-error) {
   position: absolute;
   overflow: hidden;
   width: 1px;
@@ -146,7 +147,7 @@ code { font-family: var(--mono); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-height: 64px;
   padding: 6px var(--gutter);
   background: var(--paper);
@@ -174,12 +175,13 @@ code { font-family: var(--mono); }
 .brand-mark { flex: none; color: var(--signal); }
 .topnav {
   display: flex;
+  margin-inline-start: auto;
   align-items: center;
   flex-wrap: wrap;
   gap: 0 var(--space-3);
   font-size: .875rem;
 }
-.topnav a {
+.topnav a, .repo-link {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -187,11 +189,11 @@ code { font-family: var(--mono); }
   color: var(--ink);
   text-decoration: none;
 }
-.topnav a:hover { color: var(--ink); text-decoration: underline; }
-.topnav .repo-link { color: var(--muted); }
+.repo-link { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.topnav a:hover, .repo-link:hover { color: var(--ink); text-decoration: underline; }
 
-.collection { padding-block: var(--space-4) var(--space-5); border-top: 1px solid var(--line); }
-.collection > h2, .optimizer-header h1, .howto h2 {
+.quick-prompts, .collection { padding-block: var(--space-4) var(--space-5); border-top: 1px solid var(--line); }
+.quick-prompts > h2, .collection > h2, .optimizer-header h1, .howto h2 {
   margin: 0;
   font-size: 2rem;
   font-weight: 650;
@@ -199,6 +201,25 @@ code { font-family: var(--mono); }
   line-height: 1.15;
 }
 .optimizer-header h1 { font-size: 2.75rem; }
+.quick-prompt-list {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.quick-prompt-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+.quick-prompt-list li + li { border-top: 1px solid var(--line); }
+.quick-prompt-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.quick-prompt-list .button { min-width: 5.5rem; }
+.quick-prompt-list .feedback { grid-column: 1 / -1; }
 .catalog-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-block: var(--space-3); }
 .search-field {
   display: flex;
@@ -1041,21 +1062,26 @@ main:has(> .optimizer:modal)::before {
   .prompt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-  .topnav { gap: 0 var(--space-2); }
+  .topbar, .topnav { gap: 0 var(--space-2); }
+}
+@media (max-width: 700px) {
+  html { scroll-padding-top: 114px; }
+  .topbar { flex-wrap: wrap; gap: 0; padding-block: 4px; }
+  .topnav { order: 1; width: 100%; justify-content: space-between; gap: 0 6px; font-size: .8125rem; }
 }
 @media (max-width: 640px) {
   :root { --gutter: 16px; }
-  html { scroll-padding-top: 114px; }
-  .topbar { flex-wrap: wrap; gap: 0; padding-block: 4px; }
-  .topnav { width: 100%; justify-content: space-between; gap: 0 6px; font-size: .8125rem; }
-  .collection, .optimizer { padding-block: 28px var(--space-4); }
+  .quick-prompts, .collection, .optimizer { padding-block: 28px var(--space-4); }
+  .quick-prompt-list { margin-top: var(--space-2); }
+  .quick-prompt-list li { grid-template-columns: minmax(0, 1fr); padding: var(--space-2); }
+  .quick-prompt-list .button { justify-self: end; margin-top: var(--space-1); }
   .optimizer-header { margin-bottom: var(--space-2); }
   .optimizer-toolbar { gap: 6px var(--space-1); }
   .optimizer-settings-panel { margin-top: 6px; }
   .optimizer-header h1 { font-size: 2.125rem; }
   .optimizer-settings-trigger { padding-inline: 4px; }
   .optimizer-history { max-block-size: 12rem; }
-  .collection > h2 { font-size: 1.75rem; }
+  .quick-prompts > h2, .collection > h2 { font-size: 1.75rem; }
   .catalog-controls { gap: 12px; margin-block: var(--space-2); }
   .prompt-grid, .optimizer-editors { grid-template-columns: minmax(0, 1fr); }
   .prompt-grid { gap: var(--space-2); }

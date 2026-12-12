@@ -23,10 +23,11 @@
     </a>
     <nav class="topnav" aria-label="主导航">
       <a href="#optimizer">Prompt 优化器</a>
+      <a href="#quick-prompts">快捷提示词</a>
       <a href="#collection">技能目录</a>
       <a href="#howto">怎么使用</a>
-      <a class="repo-link" href="https://github.com/st2eam/prompts" target="_blank" rel="noopener noreferrer">仓库 <span aria-hidden="true">↗</span></a>
     </nav>
+    <a class="repo-link" href="https://github.com/st2eam/prompts" target="_blank" rel="noopener noreferrer">仓库 <span aria-hidden="true">↗</span></a>
   </header>
 
   <main id="top">
@@ -175,6 +176,23 @@
       <p class="optimizer-attribution">模板 © 2025 <a href="https://github.com/linshenkx/prompt-optimizer" target="_blank" rel="noopener noreferrer">linshenkx</a> · <a href="./optimizer/LICENSE">AGPL-3.0-only</a> · <a href="./optimizer/README.md">模板版本</a> · <a href="https://github.com/st2eam/prompts/tree/main/docs/optimizer" target="_blank" rel="noopener noreferrer">优化器源码</a></p>
       <noscript><p>请启用 JavaScript，以使用 Prompt 优化器。</p></noscript>
     </dialog>
+
+    <section class="quick-prompts workspace" id="quick-prompts" aria-labelledby="quick-prompts-title" tabindex="-1">
+      <h2 id="quick-prompts-title">快捷提示词</h2>
+      <ul class="quick-prompt-list" role="list">
+        <li>
+          <p class="quick-prompt-text" id="quick-layout"><span lang="en">Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.</span>
+避免不必要的辅助标签与说明。让布局本身发挥解形作用。</p>
+          <button type="button" class="button button-secondary" aria-describedby="quick-layout">复制</button>
+          <p class="feedback" role="status" aria-atomic="true"></p>
+        </li>
+        <li>
+          <p class="quick-prompt-text" id="quick-goal">用你自己的话重述你认为我的目标是什么，以及我试图解决的问题是什么</p>
+          <button type="button" class="button button-secondary" aria-describedby="quick-goal">复制</button>
+          <p class="feedback" role="status" aria-atomic="true"></p>
+        </li>
+      </ul>
+    </section>
 
     <section class="collection workspace" id="collection" aria-labelledby="collection-title" tabindex="-1">
       <h2 id="collection-title">技能目录</h2>

@@ -4,6 +4,8 @@
 
 网站：<https://st2eam.github.io/prompts/>
 
+从顶栏进入「快捷提示词」，点击「复制」即可复制整条提示词，包括中英文之间的换行。增补时，在 [docs/index.html](docs/index.html) 的 `quick-prompt-list` 中复制一个 `<li>`，替换正文，并为正文的 `id` 和按钮的 `aria-describedby` 设置相同的新标识。正文中的空格和换行都会保留。
+
 [BeUI 设计与动效规范](docs/beui-design-spec.md)
 
 | 技能 | 类型 | 原始 Skill |
