@@ -208,6 +208,7 @@ code { font-family: var(--mono); }
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  overflow: hidden;
 }
 .quick-prompt-list li {
   display: grid;

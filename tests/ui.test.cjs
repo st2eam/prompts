@@ -20,6 +20,12 @@ const storedHistory = page => page.evaluate(prefix => Object.keys(localStorage)
 const storedConfig = page => page.evaluate(prefix => Object.keys(localStorage)
   .filter(key => !key.startsWith(prefix)), historyPrefix);
 
+test('quick prompts include the UI design and interaction focus prompt', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(html, /<p class="quick-prompt-text" id="quick-ui-focus">把精力放在 UI 设计和交互体验上，而不是文字上<\/p>/);
+  assert.match(html, /aria-describedby="quick-ui-focus"/);
+});
+
 async function setup(t, {
   width = 1440, height = 900, touch = false, blockRead = false,
   reducedMotion = 'reduce', colorScheme = 'light', isMobile = false
@@ -138,7 +144,8 @@ test('quick prompts copy complete text and allow manual copying when access is d
   const { page } = await setup(t, { touch: true });
   const expected = [
     'Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.\n避免不必要的辅助标签与说明。让布局本身发挥解形作用。',
-    '用你自己的话重述你认为我的目标是什么，以及我试图解决的问题是什么'
+    '用你自己的话重述你认为我的目标是什么，以及我试图解决的问题是什么',
+    '把精力放在 UI 设计和交互体验上，而不是文字上'
   ];
   const section = page.getByRole('region', { name: '快捷提示词' });
   const buttons = section.getByRole('button');
@@ -153,6 +160,7 @@ test('quick prompts copy complete text and allow manual copying when access is d
   await buttons.first().tap();
   assert.equal(await buttons.first().textContent(), '已复制');
   await buttons.nth(1).press('Enter');
+  await buttons.nth(2).press('Enter');
   assert.deepEqual(await page.evaluate(() => uiMock.copies), expected);
   assert.deepEqual(await page.evaluate(() => uiMock.sourceCalls), []);
 
