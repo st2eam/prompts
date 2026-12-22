@@ -20,10 +20,10 @@ const storedHistory = page => page.evaluate(prefix => Object.keys(localStorage)
 const storedConfig = page => page.evaluate(prefix => Object.keys(localStorage)
   .filter(key => !key.startsWith(prefix)), historyPrefix);
 
-test('quick prompts include the UI design and interaction focus prompt', () => {
+test('quick prompts include the clear language prompt', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(html, /<p class="quick-prompt-text" id="quick-ui-focus">把精力放在 UI 设计和交互体验上，而不是文字上<\/p>/);
-  assert.match(html, /aria-describedby="quick-ui-focus"/);
+  assert.match(html, /<p class="quick-prompt-text" id="quick-clear-language">优化语言描述，使其简洁、清晰、无歧义，并尽量达到 ASD-STE100（简化技术英语）标准约80%的效果<\/p>/);
+  assert.match(html, /aria-describedby="quick-clear-language"/);
 });
 
 async function setup(t, {
@@ -145,7 +145,7 @@ test('quick prompts copy complete text and allow manual copying when access is d
   const expected = [
     'Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.\n避免不必要的辅助标签与说明。让布局本身发挥解形作用。',
     '用你自己的话重述你认为我的目标是什么，以及我试图解决的问题是什么',
-    '把精力放在 UI 设计和交互体验上，而不是文字上'
+    '优化语言描述，使其简洁、清晰、无歧义，并尽量达到 ASD-STE100（简化技术英语）标准约80%的效果'
   ];
   const section = page.getByRole('region', { name: '快捷提示词' });
   const buttons = section.getByRole('button');
