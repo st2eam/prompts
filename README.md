@@ -1,10 +1,25 @@
 # Prompt Field
 
-一个可浏览、可复制的 AI 技能目录，覆盖图像生成、项目开发与跨端协作。网站展示每条技能的适用场景；复制按钮读取对应来源的原始 SKILL.md，不会复制中文翻译或站内改写。
+Prompt Field 提供快捷提示词、常用 GitHub Skill 和技能目录。技能目录覆盖图像生成、项目开发与跨端协作，支持查看和复制来源仓库的原始 SKILL.md。
 
 网站：<https://st2eam.github.io/prompts/>
 
-从顶栏进入「快捷提示词」，点击「复制」即可复制整条提示词，包括中英文之间的换行。增补时，在 [docs/index.html](docs/index.html) 的 `quick-prompt-list` 中复制一个 `<li>`，替换正文，并为正文的 `id` 和按钮的 `aria-describedby` 设置相同的新标识。正文中的空格和换行都会保留。
+从顶栏进入「快捷提示词」，点击「复制」即可复制整条提示词。增补时，在 [docs/index.html](docs/index.html) 的 `quick-prompt-list` 中复制一个 `<li>`，替换正文，并为正文的 `id` 和按钮的 `aria-describedby` 设置相同的新标识。正文中的空格和换行都会保留。
+
+### 常用 GitHub Skill
+
+点击项目名打开仓库，点击任务名称展开预览。「复制提示词」会复制包含仓库地址、任务和交付要求的完整中文指令。粘贴到已安装对应技能或能访问仓库的 Agent 中使用。复制时无需联网，也不会自动安装工具。
+
+| 项目 | 推荐任务 | 需要提供 |
+| --- | --- | --- |
+| [Lieflat Charts](https://github.com/larashero3-dotcom/lieflat-charts) | 生成交互式 HTML 图表 | 数据或表格文件 |
+| [Apple Design Skill](https://github.com/dickwu/apple-design-skill) | 按 Apple 人机界面指南审查界面 | 界面截图或代码 |
+| [Humanizer-zh](https://github.com/op7418/Humanizer-zh) | 保留原意和语气，润色中文 | 文字或文件 |
+| [MarkItDown](https://github.com/microsoft/markitdown) | 用本地转换工具生成 Markdown | 附件或文件路径 |
+| [Archify](https://github.com/tt-a1i/archify) | 追踪核心流程并绘制交互式架构图 | 在目标仓库中使用 |
+| [Impeccable](https://github.com/pbakaus/impeccable) | 评审页面体验和前端质量 | 在目标项目中使用，可指定页面 |
+
+### 技能目录
 
 [BeUI 设计与动效规范](docs/beui-design-spec.md)
 

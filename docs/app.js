@@ -169,22 +169,25 @@ for (const item of document.querySelectorAll('.quick-prompt-list li')) {
   const button = item.querySelector('button');
   const prompt = item.querySelector('.quick-prompt-text');
   const message = item.querySelector('.feedback');
+  const label = button.textContent;
   let resetTimer;
   button.addEventListener('click', async () => {
     if (button.getAttribute('aria-disabled') === 'true') return;
     button.setAttribute('aria-disabled', 'true');
     clearTimeout(resetTimer);
-    button.textContent = '复制';
+    button.textContent = label;
     feedback(message, '');
     try {
       await copyText(prompt.textContent);
       button.textContent = '已复制';
       feedback(message, '已复制提示词');
       resetTimer = setTimeout(() => {
-        button.textContent = '复制';
+        button.textContent = label;
         feedback(message, '');
       }, 1800);
     } catch {
+      const preview = prompt.closest('details');
+      if (preview) preview.open = true;
       window.getSelection()?.selectAllChildren(prompt);
       feedback(message, '自动复制失败，请手动复制这条提示词。', true);
     } finally {

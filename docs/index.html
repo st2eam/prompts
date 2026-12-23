@@ -17,17 +17,15 @@
 <body>
   <a class="skip-link" href="#optimizer-title">跳到主要内容</a>
   <header class="topbar">
-    <a class="brand" href="#top" aria-label="Prompt Field 返回顶部">
+    <a class="brand" href="#top" aria-label="Prompt Field 返回顶部" title="返回 Prompt 优化器">
       <svg class="brand-mark" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8m0-12.8L5.6 18.4"/></svg>
       <span>PROMPT FIELD</span>
     </a>
     <nav class="topnav" aria-label="主导航">
-      <a href="#optimizer">Prompt 优化器</a>
       <a href="#quick-prompts">快捷提示词</a>
+      <a href="#github-skills">GitHub Skill</a>
       <a href="#collection">技能目录</a>
-      <a href="#howto">怎么使用</a>
     </nav>
-    <a class="repo-link" href="https://github.com/st2eam/prompts" target="_blank" rel="noopener noreferrer">仓库 <span aria-hidden="true">↗</span></a>
   </header>
 
   <main id="top">
@@ -181,8 +179,7 @@
       <h2 id="quick-prompts-title">快捷提示词</h2>
       <ul class="quick-prompt-list" role="list">
         <li>
-          <p class="quick-prompt-text" id="quick-layout"><span lang="en">Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.</span>
-避免不必要的辅助标签与说明。让布局本身发挥解形作用。</p>
+          <p class="quick-prompt-text" id="quick-layout">避免不必要的辅助标签与说明。让布局本身发挥解形作用。</p>
           <button type="button" class="button button-secondary" aria-describedby="quick-layout">复制</button>
           <p class="feedback" role="status" aria-atomic="true"></p>
         </li>
@@ -194,6 +191,82 @@
         <li>
           <p class="quick-prompt-text" id="quick-clear-language">优化语言描述，使其简洁、清晰、无歧义，并尽量达到 ASD-STE100（简化技术英语）标准约80%的效果</p>
           <button type="button" class="button button-secondary" aria-describedby="quick-clear-language">复制</button>
+          <p class="feedback" role="status" aria-atomic="true"></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="quick-prompts workspace" id="github-skills" aria-labelledby="github-skills-title" tabindex="-1">
+      <h2 id="github-skills-title">常用 GitHub Skill</h2>
+      <!-- https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg · octicons-license.txt -->
+      <svg width="0" height="0" aria-hidden="true" class="visually-hidden">
+        <symbol id="github-mark" viewBox="0 0 16 16"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></symbol>
+      </svg>
+      <ul class="quick-prompt-list github-skills-list" role="list">
+        <li>
+          <a class="github-project" href="https://github.com/larashero3-dotcom/lieflat-charts" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" fill="currentColor" aria-hidden="true"><use href="#github-mark"/></svg>Lieflat Charts <span aria-hidden="true">↗</span></a>
+          <details>
+            <summary>用表格数据生成交互图表<span class="visually-hidden">，查看提示词</span></summary>
+            <p class="quick-prompt-text" id="github-lieflat-charts">请使用 Lieflat Charts（https://github.com/larashero3-dotcom/lieflat-charts）把我提供的数据做成一张中文交互图表。若没有数据，请先向我要表格或文件。
+按仓库的 SKILL.md 和公开模板选图。先核对字段、单位和统计口径，再选出最值得展示的比较或趋势。标题写明数据支持的结论，保留来源和单位，不要把缺失值当作零。
+交付可直接打开的 HTML 文件，核对图中数值与原表是否一致，并检查窄屏显示和交互。</p>
+          </details>
+          <button type="button" class="button button-secondary" aria-describedby="github-lieflat-charts">复制提示词</button>
+          <p class="feedback" role="status" aria-atomic="true"></p>
+        </li>
+        <li>
+          <a class="github-project" href="https://github.com/dickwu/apple-design-skill" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" fill="currentColor" aria-hidden="true"><use href="#github-mark"/></svg>Apple Design Skill <span aria-hidden="true">↗</span></a>
+          <details>
+            <summary>按 Apple 设计规范审查界面<span class="visually-hidden">，查看提示词</span></summary>
+            <p class="quick-prompt-text" id="github-apple-design-skill">请使用 apple-design（https://github.com/dickwu/apple-design-skill）审查我提供的界面截图或当前项目的界面代码。先识别目标平台和框架，无法判断时先问我。
+按 SKILL.md 查阅适用的 Apple 人机界面指南（HIG），检查导航、布局、文字层级、操作区域、深色模式和无障碍体验。区分规范要求与设计建议，标明仅凭现有材料无法验证的项目。
+按对用户的影响排序，逐项给出问题位置、影响、依据和具体改法。只给审查报告，不修改代码。</p>
+          </details>
+          <button type="button" class="button button-secondary" aria-describedby="github-apple-design-skill">复制提示词</button>
+          <p class="feedback" role="status" aria-atomic="true"></p>
+        </li>
+        <li>
+          <a class="github-project" href="https://github.com/op7418/Humanizer-zh" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" fill="currentColor" aria-hidden="true"><use href="#github-mark"/></svg>Humanizer-zh <span aria-hidden="true">↗</span></a>
+          <details>
+            <summary>润色中文，保留原意和语气<span class="visually-hidden">，查看提示词</span></summary>
+            <p class="quick-prompt-text" id="github-humanizer-zh">请按 Humanizer-zh（https://github.com/op7418/Humanizer-zh）的 SKILL.md 润色我提供的中文原文。若还没有原文，请先向我要文本或文件。
+删去空话和重复内容，改写生硬的套话，保留自然的句子。保持作者的语气、立场和原有格式，保留事实、数字、引文、限定条件和不确定性，不补写原文没有的经历或结论。
+只输出润色后的完整正文。</p>
+          </details>
+          <button type="button" class="button button-secondary" aria-describedby="github-humanizer-zh">复制提示词</button>
+          <p class="feedback" role="status" aria-atomic="true"></p>
+        </li>
+        <li>
+          <a class="github-project" href="https://github.com/microsoft/markitdown" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" fill="currentColor" aria-hidden="true"><use href="#github-mark"/></svg>MarkItDown <span aria-hidden="true">↗</span></a>
+          <details>
+            <summary>将文档转为 Markdown<span class="visually-hidden">，查看提示词</span></summary>
+            <p class="quick-prompt-text" id="github-markitdown">请使用 Microsoft MarkItDown（https://github.com/microsoft/markitdown）在本地将我提供的文件转换为 Markdown。若没有附件或路径，请先向我要文件。
+按仓库 README 使用 markitdown 命令的 -o 选项或 Python 的 convert_local() 方法。每个源文件单独生成同名的 .md 文件，遇到重名时另存，不覆盖已有文件。不要上传文件或调用云端服务。
+抽查标题、段落和表格，返回输出文件路径。标明未能提取或需要人工核对的内容，尤其是扫描页和图片中的文字。</p>
+          </details>
+          <button type="button" class="button button-secondary" aria-describedby="github-markitdown">复制提示词</button>
+          <p class="feedback" role="status" aria-atomic="true"></p>
+        </li>
+        <li>
+          <a class="github-project" href="https://github.com/tt-a1i/archify" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" fill="currentColor" aria-hidden="true"><use href="#github-mark"/></svg>Archify <span aria-hidden="true">↗</span></a>
+          <details>
+            <summary>分析当前仓库并绘制架构图<span class="visually-hidden">，查看提示词</span></summary>
+            <p class="quick-prompt-text" id="github-archify">请使用 Archify（https://github.com/tt-a1i/archify）分析当前仓库，按 archify/SKILL.md 的仓库制图流程生成一份可离线打开的中文交互式 HTML 架构图。
+从真实入口追踪一条核心业务流程，展示模块职责、调用方向、数据流和外部依赖。为关键节点和连线标注对应的源码路径或符号，区分已验证的关系和推测。
+运行 Archify 的校验流程并检查图面。返回 HTML 文件路径、校验结果和简短的架构说明。不要修改业务代码。</p>
+          </details>
+          <button type="button" class="button button-secondary" aria-describedby="github-archify">复制提示词</button>
+          <p class="feedback" role="status" aria-atomic="true"></p>
+        </li>
+        <li>
+          <a class="github-project" href="https://github.com/pbakaus/impeccable" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" fill="currentColor" aria-hidden="true"><use href="#github-mark"/></svg>Impeccable <span aria-hidden="true">↗</span></a>
+          <details>
+            <summary>评审页面体验并检查前端质量<span class="visually-hidden">，查看提示词</span></summary>
+            <p class="quick-prompt-text" id="github-impeccable">请使用 Impeccable（https://github.com/pbakaus/impeccable）评审当前项目中我指定的页面。未指定时，检查首页的主要操作流程。
+先阅读已有的 PRODUCT.md 和 DESIGN.md，结合目标用户和设计规范，用 critique 评估信息层级、操作路径和交互反馈，再用 audit 检查无障碍、响应式布局、主题适配和性能。
+尽量在桌面和手机视口验证。按优先级列出问题位置、证据、用户影响和改进建议，注明未验证的部分。只交付评审报告，不修改界面或业务代码。</p>
+          </details>
+          <button type="button" class="button button-secondary" aria-describedby="github-impeccable">复制提示词</button>
           <p class="feedback" role="status" aria-atomic="true"></p>
         </li>
       </ul>
@@ -225,7 +298,8 @@
 
     <section class="howto workspace" id="howto" aria-labelledby="howto-title">
       <h2 id="howto-title">怎么使用</h2>
-      <p>将复制的 <code>SKILL.md</code> 粘贴到你的 Agent，并按该技能的输入要求附上所需素材。</p>
+      <p>在「常用 GitHub Skill」中，点击任务名称可预览提示词。点击「复制提示词」后，粘贴到能访问对应仓库或已安装该技能的 Agent，并附上所需材料。</p>
+      <p>「技能目录」复制的是 <code>SKILL.md</code> 原文。请将原文粘贴到你的 Agent，并按技能要求提供素材。</p>
     </section>
   </main>
 

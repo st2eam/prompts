@@ -143,7 +143,7 @@ const card = (page, skill, action) => page.locator(`[data-id="${skill}"][data-ac
 test('quick prompts copy complete text and allow manual copying when access is denied', options, async t => {
   const { page } = await setup(t, { touch: true });
   const expected = [
-    'Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.\n避免不必要的辅助标签与说明。让布局本身发挥解形作用。',
+    '避免不必要的辅助标签与说明。让布局本身发挥解形作用。',
     '用你自己的话重述你认为我的目标是什么，以及我试图解决的问题是什么',
     '优化语言描述，使其简洁、清晰、无歧义，并尽量达到 ASD-STE100（简化技术英语）标准约80%的效果'
   ];
@@ -172,6 +172,60 @@ test('quick prompts copy complete text and allow manual copying when access is d
   await buttons.first().tap();
   assert.equal(await section.locator('.is-error').count(), 0);
   assert.deepEqual(await page.evaluate(() => uiMock.copies), [...expected, expected[0]]);
+});
+
+test('GitHub Skill prompts copy the full task and repository even with previews closed', options, async t => {
+  const { page } = await setup(t, { touch: true });
+  assert.deepEqual(await page.locator('.topnav a').allTextContents(), ['快捷提示词', 'GitHub Skill', '技能目录']);
+  const section = page.getByRole('region', { name: '常用 GitHub Skill' });
+  const rows = section.getByRole('listitem');
+  const repositories = [
+    'larashero3-dotcom/lieflat-charts', 'dickwu/apple-design-skill', 'op7418/Humanizer-zh',
+    'microsoft/markitdown', 'tt-a1i/archify', 'pbakaus/impeccable'
+  ];
+  assert.equal(await rows.count(), repositories.length);
+  assert.equal(await rows.locator('.github-project svg use[href="#github-mark"]').count(), repositories.length);
+  for (const width of [1440, 821, 701, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.getByRole('link', { name: 'GitHub Skill' }).click();
+    const header = await page.locator('.topbar').boundingBox();
+    assert.ok(header.height <= 64, `navigation wraps at ${width}px`);
+    assert.ok((await section.boundingBox()).y >= header.y + header.height, `covered at ${width}px`);
+    if (width === 1440 || width === 390) await snapshots(page, 'github-' + width);
+  }
+  const expected = [];
+  for (const [i, repository] of repositories.entries()) {
+    const row = rows.nth(i);
+    const url = 'https://github.com/' + repository;
+    assert.equal(await row.getByRole('link').getAttribute('href'), url);
+    const prompt = row.locator('.quick-prompt-text');
+    assert.equal(await prompt.isVisible(), false);
+    const text = await prompt.textContent();
+    assert.ok(text.includes(url) && text.includes('\n'));
+    expected.push(text);
+    const button = row.getByRole('button');
+    const width = (await button.boundingBox()).width;
+    assert.equal(await button.textContent(), '复制提示词');
+    await button.tap();
+    assert.equal(await button.textContent(), '已复制');
+    assert.equal((await button.boundingBox()).width, width);
+  }
+  assert.deepEqual(await page.evaluate(() => uiMock.copies), expected);
+  assert.deepEqual(await page.evaluate(() => uiMock.sourceCalls), []);
+  const archify = rows.nth(4);
+  const summary = archify.locator('summary');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await summary.press('Enter');
+  assert.equal(await archify.locator('.quick-prompt-text').innerText(), expected[4]);
+  await summary.evaluate(el => el.scrollIntoView());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await snapshots(page, 'github-preview');
+  await summary.press('Enter');
+  await page.evaluate(() => { uiMock.denied = true; });
+  await archify.getByRole('button').press('Enter');
+  await waitText(page, '#github-skills .is-error', '手动复制');
+  assert.equal(await page.evaluate(() => getSelection().toString()), expected[4]);
+  assert.equal(await archify.getByRole('button').textContent(), '复制提示词');
 });
 
 test('catalog layout, search, active filters and empty-state recovery', options, async t => {
@@ -639,7 +693,8 @@ test('optimizer only saves credentials explicitly and preserves output through u
   await id('config-clear').click();
   assert.deepEqual(await storedConfig(page), []);
   assert.deepEqual(await storedHistory(page), firstHistory);
-  await page.locator('.topnav a[href="#optimizer"]').click();
+  await page.getByRole('link', { name: '技能目录' }).click();
+  await page.getByRole('link', { name: 'Prompt Field 返回顶部' }).click();
   assert.equal(await page.evaluate(() => document.querySelector('#optimizer-title').getBoundingClientRect().top >= document.querySelector('.topbar').getBoundingClientRect().bottom), true);
   await snapshots(page, 'optimizer-1440');
 });

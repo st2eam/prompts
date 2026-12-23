@@ -181,16 +181,14 @@ code { font-family: var(--mono); }
   gap: 0 var(--space-3);
   font-size: .875rem;
 }
-.topnav a, .repo-link {
+.topnav a {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   min-height: var(--control-height);
   color: var(--ink);
   text-decoration: none;
 }
-.repo-link { color: var(--muted); font-size: .875rem; white-space: nowrap; }
-.topnav a:hover, .repo-link:hover { color: var(--ink); text-decoration: underline; }
+.topnav a:hover { text-decoration: underline; }
 
 .quick-prompts, .collection { padding-block: var(--space-4) var(--space-5); border-top: 1px solid var(--line); }
 .quick-prompts > h2, .collection > h2, .optimizer-header h1, .howto h2 {
@@ -221,6 +219,48 @@ code { font-family: var(--mono); }
 .quick-prompt-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .quick-prompt-list .button { min-width: 5.5rem; }
 .quick-prompt-list .feedback { grid-column: 1 / -1; }
+.github-skills-list li {
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) auto;
+  align-items: start;
+}
+.github-project, .github-skills-list summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.github-project { justify-self: start; font-weight: 650; text-decoration: none; }
+.github-project svg { flex: none; }
+.github-project span { color: var(--primary); font-weight: 400; }
+.github-project:hover { text-decoration: underline; }
+.github-skills-list summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--muted);
+}
+.github-skills-list summary::-webkit-details-marker { display: none; }
+.github-skills-list summary:hover, .github-skills-list details[open] summary { color: var(--ink); }
+.github-skills-list summary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px 4px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.github-skills-list details[open] summary::before { transform: translateY(4px) rotate(225deg); }
+.github-skills-list .quick-prompt-text {
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--control-radius);
+  background: var(--surface-muted);
+  font-size: .9375rem;
+  line-height: 1.8;
+}
+.github-skills-list .button { min-width: min(6.5rem, 36vw); }
 .catalog-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-block: var(--space-3); }
 .search-field {
   display: flex;
@@ -1062,19 +1102,26 @@ main:has(> .optimizer:modal)::before {
 @media (min-width: 1100px) {
   .prompt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 900px) {
-  .topbar, .topnav { gap: 0 var(--space-2); }
+@media (max-width: 820px) {
+  .github-skills-list li { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-1); }
+  .github-skills-list details { grid-column: 1 / -1; }
+  .github-skills-list li .button { grid-area: 1 / 2; margin-top: 0; }
 }
-@media (max-width: 700px) {
-  html { scroll-padding-top: 114px; }
-  .topbar { flex-wrap: wrap; gap: 0; padding-block: 4px; }
-  .topnav { order: 1; width: 100%; justify-content: space-between; gap: 0 6px; font-size: .8125rem; }
+@media (max-width: 32rem) {
+  .topbar { gap: var(--space-1); min-height: 56px; }
+  .brand { min-width: var(--control-height); justify-content: center; margin-inline-start: -9px; }
+  .brand span { display: none; }
+  .topnav { gap: 0 clamp(12px, 4vw, 20px); font-size: .8125rem; }
+}
+@media (max-width: 23rem) {
+  .github-project { font-size: .875rem; gap: 4px; }
 }
 @media (max-width: 640px) {
   :root { --gutter: 16px; }
   .quick-prompts, .collection, .optimizer { padding-block: 28px var(--space-4); }
   .quick-prompt-list { margin-top: var(--space-2); }
-  .quick-prompt-list li { grid-template-columns: minmax(0, 1fr); padding: var(--space-2); }
+  .quick-prompt-list li { padding: var(--space-2); }
+  .quick-prompt-list:not(.github-skills-list) li { grid-template-columns: minmax(0, 1fr); }
   .quick-prompt-list .button { justify-self: end; margin-top: var(--space-1); }
   .optimizer-header { margin-bottom: var(--space-2); }
   .optimizer-toolbar { gap: 6px var(--space-1); }
