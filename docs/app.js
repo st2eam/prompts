@@ -95,7 +95,7 @@ const prompts = [
   {
     id: 'photo-handwritten-titles', skillId: 'photo-handwritten-titles', name: '照片手写题字', en: 'PHOTO / HANDWRITING / CALLIGRAPHY', category: 'image', categoryLabel: '图像生成',
     description: '让大幅书法题字占据画面中心，按照片风格设计字形、字重和字色，保留原图色调。', input: '需附图 · 单张照片和题字内容',
-    image: 'photo-handwritten-titles.jpg', imageAlt: '居中的手写题字「人间灯火」与小号拼音，背景是夜色中的商业广场',
+    image: 'photo-handwritten-titles.jpg', imageAlt: '橙金色手写题字「晚来无事」横跨画面中央，背景是夜色中灯火通明的商业广场',
     tone: 'blue', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/photo-handwritten-titles/SKILL.md',
     skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-handwritten-titles/SKILL.md'
   },
