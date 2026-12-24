@@ -13,7 +13,6 @@ Prompt Field 提供快捷提示词、常用 GitHub Skill 和技能目录。技�
 | 项目 | 推荐任务 | 需要提供 |
 | --- | --- | --- |
 | [Lieflat Charts](https://github.com/larashero3-dotcom/lieflat-charts) | 生成交互式 HTML 图表 | 数据或表格文件 |
-| [Apple Design Skill](https://github.com/dickwu/apple-design-skill) | 按 Apple 人机界面指南审查界面 | 界面截图或代码 |
 | [Humanizer-zh](https://github.com/op7418/Humanizer-zh) | 保留原意和语气，润色中文 | 文字或文件 |
 | [MarkItDown](https://github.com/microsoft/markitdown) | 用本地转换工具生成 Markdown | 附件或文件路径 |
 | [Archify](https://github.com/tt-a1i/archify) | 追踪核心流程并绘制交互式架构图 | 在目标仓库中使用 |

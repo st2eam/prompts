@@ -180,7 +180,7 @@ test('GitHub Skill prompts copy the full task and repository even with previews 
   const section = page.getByRole('region', { name: '常用 GitHub Skill' });
   const rows = section.getByRole('listitem');
   const repositories = [
-    'larashero3-dotcom/lieflat-charts', 'dickwu/apple-design-skill', 'op7418/Humanizer-zh',
+    'larashero3-dotcom/lieflat-charts', 'op7418/Humanizer-zh',
     'microsoft/markitdown', 'tt-a1i/archify', 'pbakaus/impeccable'
   ];
   assert.equal(await rows.count(), repositories.length);
@@ -212,11 +212,12 @@ test('GitHub Skill prompts copy the full task and repository even with previews 
   }
   assert.deepEqual(await page.evaluate(() => uiMock.copies), expected);
   assert.deepEqual(await page.evaluate(() => uiMock.sourceCalls), []);
-  const archify = rows.nth(4);
+  const archifyIndex = repositories.indexOf('tt-a1i/archify');
+  const archify = rows.nth(archifyIndex);
   const summary = archify.locator('summary');
   await page.emulateMedia({ colorScheme: 'dark' });
   await summary.press('Enter');
-  assert.equal(await archify.locator('.quick-prompt-text').innerText(), expected[4]);
+  assert.equal(await archify.locator('.quick-prompt-text').innerText(), expected[archifyIndex]);
   await summary.evaluate(el => el.scrollIntoView());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await snapshots(page, 'github-preview');
@@ -224,7 +225,7 @@ test('GitHub Skill prompts copy the full task and repository even with previews 
   await page.evaluate(() => { uiMock.denied = true; });
   await archify.getByRole('button').press('Enter');
   await waitText(page, '#github-skills .is-error', '手动复制');
-  assert.equal(await page.evaluate(() => getSelection().toString()), expected[4]);
+  assert.equal(await page.evaluate(() => getSelection().toString()), expected[archifyIndex]);
   assert.equal(await archify.getByRole('button').textContent(), '复制提示词');
 });
 
