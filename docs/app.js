@@ -86,6 +86,20 @@ const prompts = [
     skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-stamp-diptych-poster/SKILL.md'
   },
   {
+    id: 'photo-cinematic-subtitles', skillId: 'photo-cinematic-subtitles', name: '电影感照片与双语字幕', en: 'PHOTO / CINEMATIC / SUBTITLES', category: 'image', categoryLabel: '图像生成',
+    description: '保留原图构图，用局部光影、冷暖色调和景深突出主体，在画面底部添加中英双语字幕。', input: '需附图 · 单张照片，可自定义字幕',
+    image: 'photo-cinematic-subtitles.jpg', imageAlt: '俯瞰夜色中的商业广场，暖光勾勒出咖啡馆的屋顶，底部字幕为「你好，世界。」和「Hello, World」',
+    tone: 'blue', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/photo-cinematic-subtitles/SKILL.md',
+    skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-cinematic-subtitles/SKILL.md'
+  },
+  {
+    id: 'photo-handwritten-titles', skillId: 'photo-handwritten-titles', name: '照片手写题字', en: 'PHOTO / HANDWRITING / CALLIGRAPHY', category: 'image', categoryLabel: '图像生成',
+    description: '让大幅书法题字占据画面中心，按照片风格设计字形、字重和字色，保留原图色调。', input: '需附图 · 单张照片和题字内容',
+    image: 'photo-handwritten-titles.jpg', imageAlt: '居中的手写题字「人间灯火」与小号拼音，背景是夜色中的商业广场',
+    tone: 'blue', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/photo-handwritten-titles/SKILL.md',
+    skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-handwritten-titles/SKILL.md'
+  },
+  {
     id: 'new-project', skillId: 'new-project', name: 'AI 原生前端项目', en: 'ENGINEERING / FRONTEND / PROJECT', category: 'engineering', categoryLabel: '项目开发',
     description: '从业务简介开始，建立可维护、可扩展、适合 AI 协作的前端项目。', input: '无需附图 · 新建项目',
     image: 'new-project.jpg', imageAlt: '蓝色纸面上分层排列的浏览器界面、模块化组件和路由结构',

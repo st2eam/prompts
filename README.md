@@ -17,6 +17,7 @@ Prompt Field 提供快捷提示词、常用 GitHub Skill 和技能目录。技�
 | [MarkItDown](https://github.com/microsoft/markitdown) | 用本地转换工具生成 Markdown | 附件或文件路径 |
 | [Archify](https://github.com/tt-a1i/archify) | 追踪核心流程并绘制交互式架构图 | 在目标仓库中使用 |
 | [Impeccable](https://github.com/pbakaus/impeccable) | 评审页面体验和前端质量 | 在目标项目中使用，可指定页面 |
+| [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) | 评估哪些前端代码可用浏览器原生功能简化 | 在目标项目中使用，可指定组件或功能 |
 
 ### 技能目录
 
@@ -37,6 +38,8 @@ Prompt Field 提供快捷提示词、常用 GitHub Skill 和技能目录。技�
 | 照片极简几何双联海报 | 图像生成 | [.agents/skills/photo-minimal-geometric-diptych/SKILL.md](.agents/skills/photo-minimal-geometric-diptych/SKILL.md) |
 | 照片抽象标识双联海报 | 图像生成 | [.agents/skills/photo-symbol-diptych-poster/SKILL.md](.agents/skills/photo-symbol-diptych-poster/SKILL.md) |
 | 照片干印图章双联海报 | 图像生成 | [.agents/skills/photo-stamp-diptych-poster/SKILL.md](.agents/skills/photo-stamp-diptych-poster/SKILL.md) |
+| 电影感照片与双语字幕 | 图像生成 | [.agents/skills/photo-cinematic-subtitles/SKILL.md](.agents/skills/photo-cinematic-subtitles/SKILL.md) |
+| 照片手写题字 | 图像生成 | [.agents/skills/photo-handwritten-titles/SKILL.md](.agents/skills/photo-handwritten-titles/SKILL.md) |
 | AI 原生前端项目 | 项目开发 | [.agents/skills/new-project/SKILL.md](.agents/skills/new-project/SKILL.md) |
 | 微信小程序与 H5 | 跨端开发 | [.agents/skills/wechat-mini-program/SKILL.md](.agents/skills/wechat-mini-program/SKILL.md) |
 

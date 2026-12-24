@@ -258,6 +258,17 @@
           <button type="button" class="button button-secondary" aria-describedby="github-impeccable">复制提示词</button>
           <p class="feedback" role="status" aria-atomic="true"></p>
         </li>
+        <li>
+          <a class="github-project" href="https://github.com/GoogleChrome/modern-web-guidance" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" fill="currentColor" aria-hidden="true"><use href="#github-mark"/></svg>Modern Web Guidance <span aria-hidden="true">↗</span></a>
+          <details>
+            <summary>评估前端代码的原生替代方案<span class="visually-hidden">，查看提示词</span></summary>
+            <p class="quick-prompt-text" id="github-modern-web-guidance">请使用 Modern Web Guidance（https://github.com/GoogleChrome/modern-web-guidance）检查当前项目的 HTML、CSS 和前端 JavaScript，找出能用浏览器原生功能简化的实现。
+默认在项目根目录运行 npx modern-web-guidance@latest legacy-scan . --json，逐项对照源码核实，排除误报和仍需保留的兼容代码。若我指定了具体组件或功能，请跳过全库扫描，用 search 和 retrieve 查阅对应指南。
+结合项目支持的浏览器版本，按收益和改动风险排列建议。逐项给出源码位置、原生替代方案、兼容性和必要的回退方案。只输出审查报告，不修改代码。</p>
+          </details>
+          <button type="button" class="button button-secondary" aria-describedby="github-modern-web-guidance">复制提示词</button>
+          <p class="feedback" role="status" aria-atomic="true"></p>
+        </li>
       </ul>
     </section>
 

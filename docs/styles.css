@@ -220,7 +220,7 @@ code { font-family: var(--mono); }
 .quick-prompt-list .button { min-width: 5.5rem; }
 .quick-prompt-list .feedback { grid-column: 1 / -1; }
 .github-skills-list li {
-  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 14.5rem) minmax(0, 1fr) auto;
   align-items: start;
 }
 .github-project, .github-skills-list summary {
@@ -1113,7 +1113,7 @@ main:has(> .optimizer:modal)::before {
   .brand span { display: none; }
   .topnav { gap: 0 clamp(12px, 4vw, 20px); font-size: .8125rem; }
 }
-@media (max-width: 23rem) {
+@media (max-width: 25.5rem) {
   .github-project { font-size: .875rem; gap: 4px; }
 }
 @media (max-width: 640px) {

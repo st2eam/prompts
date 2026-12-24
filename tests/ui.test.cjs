@@ -28,7 +28,7 @@ test('quick prompts include the clear language prompt', () => {
 
 async function setup(t, {
   width = 1440, height = 900, touch = false, blockRead = false,
-  reducedMotion = 'reduce', colorScheme = 'light', isMobile = false
+  reducedMotion = 'reduce', colorScheme = 'light', isMobile = false, source = original
 } = {}) {
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -119,7 +119,7 @@ async function setup(t, {
       }
       throw new Error('Unexpected URL: ' + url);
     };
-  }, { source: original, blockRead });
+  }, { source, blockRead });
   await page.goto(origin + '/prompts/');
   t.after(() => {
     assert.deepEqual(pageErrors, []);
@@ -181,7 +181,8 @@ test('GitHub Skill prompts copy the full task and repository even with previews 
   const rows = section.getByRole('listitem');
   const repositories = [
     'larashero3-dotcom/lieflat-charts', 'op7418/Humanizer-zh',
-    'microsoft/markitdown', 'tt-a1i/archify', 'pbakaus/impeccable'
+    'microsoft/markitdown', 'tt-a1i/archify', 'pbakaus/impeccable',
+    'GoogleChrome/modern-web-guidance'
   ];
   assert.equal(await rows.count(), repositories.length);
   assert.equal(await rows.locator('.github-project svg use[href="#github-mark"]').count(), repositories.length);
@@ -231,7 +232,7 @@ test('GitHub Skill prompts copy the full task and repository even with previews 
 
 test('catalog layout, search, active filters and empty-state recovery', options, async t => {
   const { page } = await setup(t, { width: 390, height: 844, touch: true });
-  await waitText(page, '#collection-count', '15 条技能');
+  await waitText(page, '#collection-count', '17 条技能');
   assert.equal(await page.evaluate(() => {
     const el = document.querySelector('#collection');
     return document.querySelector('main').firstElementChild.id === 'optimizer' && el.contains(document.querySelector('#skill-search')) && el.contains(document.querySelector('#prompt-grid'));
@@ -241,7 +242,7 @@ test('catalog layout, search, active filters and empty-state recovery', options,
     'photo', 'distill', 'gathered', 'print-diptych-poster', 'photo-isometric-diptych-poster',
     'photo-impressionist-impasto-diptych', 'photo-editorial-paper-diptych', 'photo-watercolor-diptych-poster',
     'xxd-panel-066', 'black-white-crayon-infographics', 'photo-minimal-geometric-diptych', 'photo-symbol-diptych-poster',
-    'photo-stamp-diptych-poster', 'new-project', 'wechat-mini-program'
+    'photo-stamp-diptych-poster', 'photo-cinematic-subtitles', 'photo-handwritten-titles', 'new-project', 'wechat-mini-program'
   ]);
   for (const [width, columns] of [[320, 1], [390, 1], [640, 1], [641, 2], [900, 2], [901, 2], [1099, 2], [1100, 3], [1440, 3]]) {
     await page.setViewportSize({ width, height: 844 });
@@ -266,7 +267,7 @@ test('catalog layout, search, active filters and empty-state recovery', options,
   assert.equal(await page.getByRole('button', { name: '图像生成' }).getAttribute('aria-pressed'), 'true');
   await waitText(page, '#collection-count', '0 条技能');
   await page.getByRole('button', { name: '重置搜索' }).tap();
-  await waitText(page, '#collection-count', '15 条技能');
+  await waitText(page, '#collection-count', '17 条技能');
   assert.equal(await focused(page), 'skill-search');
   assert.equal(await search.inputValue(), '');
   assert.equal(await page.getByRole('button', { name: '全部', exact: true }).getAttribute('aria-pressed'), 'true');
@@ -277,6 +278,8 @@ test('catalog layout, search, active filters and empty-state recovery', options,
     ['水彩', 'photo-watercolor-diptych-poster'],
     ['照片抽象标识', 'photo-symbol-diptych-poster'],
     ['干印图章', 'photo-stamp-diptych-poster', null, null, 'webp'],
+    ['双语字幕', 'photo-cinematic-subtitles'],
+    ['手写题字', 'photo-handwritten-titles'],
     ['AI 原生前端项目', 'new-project'],
     ['微信小程序与 H5', 'wechat-mini-program']
   ]) {
@@ -300,6 +303,44 @@ test('catalog layout, search, active filters and empty-state recovery', options,
     }
     await page.keyboard.press('Escape');
   }
+});
+
+async function verifyPhotoSkill(t, id, query, snapshotName) {
+  const file = `.agents/skills/${id}/SKILL.md`;
+  const source = fs.readFileSync(path.resolve(root, '..', file), 'utf8');
+  const { page } = await setup(t, { source });
+  await page.locator('.topnav a[href="#collection"]').click();
+  await page.getByRole('button', { name: '图像生成' }).click();
+  await page.getByRole('searchbox', { name: '搜索技能' }).fill(query);
+  await waitText(page, '#collection-count', '1 条技能');
+  await page.locator('#prompt-grid img').evaluate(img => img.decode());
+  await snapshots(page, snapshotName + '-card');
+  await card(page, id, 'copy').click();
+  await waitText(page, '#prompt-grid .feedback', '已复制');
+  assert.deepEqual(await page.evaluate(() => uiMock.sourceCalls), ['https://raw.githubusercontent.com/st2eam/prompts/main/' + file]);
+  assert.deepEqual(await page.evaluate(() => uiMock.copies), [source]);
+  await card(page, id, 'view').click();
+  await page.locator('#dialog-prompt').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#dialog-source').getAttribute('href'), 'https://github.com/st2eam/prompts/blob/main/' + file);
+  assert.equal(await page.locator('#dialog-prompt').inputValue(), source);
+  await page.locator('#dialog-example summary').click();
+  await page.waitForFunction(() => document.querySelector('#dialog-image').naturalWidth > 0);
+  await page.locator('#dialog-image').scrollIntoViewIfNeeded();
+  await snapshots(page, snapshotName + '-preview');
+  return source;
+}
+
+test('cinematic photo card displays and copies the repository skill with its bilingual subtitle', options, async t => {
+  const source = await verifyPhotoSkill(t, 'photo-cinematic-subtitles', '电影感', 'cinematic');
+  assert.ok(source.includes('你好，世界。\nHello, World\n'));
+});
+
+test('handwritten title card copies the complete skill and its sample reference resolves', options, async t => {
+  const id = 'photo-handwritten-titles';
+  const source = await verifyPhotoSkill(t, id, '书法', 'handwritten');
+  const reference = 'references/observations.md';
+  assert.ok(source.includes('](' + reference + ')'));
+  assert.ok(fs.statSync(path.resolve(root, '../.agents/skills', id, reference)).size > 0);
 });
 
 test('original source, exact clipboard text, lazy example, failure and focus recovery', options, async t => {
