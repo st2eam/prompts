@@ -88,7 +88,7 @@ const prompts = [
   {
     id: 'photo-cinematic-subtitles', skillId: 'photo-cinematic-subtitles', name: '电影感照片与双语字幕', en: 'PHOTO / CINEMATIC / SUBTITLES', category: 'image', categoryLabel: '图像生成',
     description: '保留原图构图，用局部光影、冷暖色调和景深突出主体，在画面底部添加中英双语字幕。', input: '需附图 · 单张照片，可自定义字幕',
-    image: 'photo-cinematic-subtitles.jpg', imageAlt: '俯瞰夜色中的商业广场，暖光勾勒出咖啡馆的屋顶，底部字幕为「你好，世界。」和「Hello, World」',
+    image: 'photo-cinematic-subtitles.jpg', imageAlt: '俯瞰雾中的城市，街道和远处的楼群渐渐隐入浓雾，底部字幕为「这座城市，偶尔也会消失。」和「Sometimes, even this city disappears.」',
     tone: 'blue', source: 'https://github.com/st2eam/prompts/blob/main/.agents/skills/photo-cinematic-subtitles/SKILL.md',
     skillUrl: 'https://raw.githubusercontent.com/st2eam/prompts/main/.agents/skills/photo-cinematic-subtitles/SKILL.md'
   },
