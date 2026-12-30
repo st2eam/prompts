@@ -16,6 +16,7 @@ Prompt Field 提供快捷提示词、常用 GitHub Skill 和技能目录。技�
 | [Humanizer-zh](https://github.com/op7418/Humanizer-zh) | 保留原意和语气，润色中文 | 文字或文件 |
 | [MarkItDown](https://github.com/microsoft/markitdown) | 用本地转换工具生成 Markdown | 附件或文件路径 |
 | [Archify](https://github.com/tt-a1i/archify) | 追踪核心流程并绘制交互式架构图 | 在目标仓库中使用 |
+| [Excalidraw MCP](https://github.com/excalidraw/excalidraw-mcp) | 把文字描述画成可编辑的中文流程图 | 流程步骤和分支条件 |
 | [Impeccable](https://github.com/pbakaus/impeccable) | 评审页面体验和前端质量 | 在目标项目中使用，可指定页面 |
 | [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) | 评估哪些前端代码可用浏览器原生功能简化 | 在目标项目中使用，可指定组件或功能 |
 

@@ -181,8 +181,8 @@ test('GitHub Skill prompts copy the full task and repository even with previews 
   const rows = section.getByRole('listitem');
   const repositories = [
     'larashero3-dotcom/lieflat-charts', 'op7418/Humanizer-zh',
-    'microsoft/markitdown', 'tt-a1i/archify', 'pbakaus/impeccable',
-    'GoogleChrome/modern-web-guidance'
+    'microsoft/markitdown', 'tt-a1i/archify', 'excalidraw/excalidraw-mcp',
+    'pbakaus/impeccable', 'GoogleChrome/modern-web-guidance'
   ];
   assert.equal(await rows.count(), repositories.length);
   assert.equal(await rows.locator('.github-project svg use[href="#github-mark"]').count(), repositories.length);
